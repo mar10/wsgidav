@@ -69,7 +69,7 @@ class MockProxyResource(DAVNonCollection):
             # print("_consumer(): done", s)
 
         self.worker = threading.Thread(target=_consumer)
-        self.worker.setDaemon(True)
+        self.worker.daemon = True
         self.worker.start()
         return queue
 
