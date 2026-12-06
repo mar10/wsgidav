@@ -6,6 +6,7 @@
 import logging
 import logging.handlers
 import sys
+import time
 import unittest
 from io import StringIO
 
@@ -21,6 +22,8 @@ from wsgidav.util import (
     is_child_uri,
     is_equal_or_child_uri,
     join_uri,
+    obtain_content_ranges,
+    parse_if_header_dict,
     parse_if_match_header,
     pop_path,
     removeprefix,
@@ -190,6 +193,65 @@ class BasicTest(unittest.TestCase):
         assert get_dict_value(d, "c", as_dict=True) is False
         assert get_dict_value(d, "x", as_dict=True) == {}
         self.assertRaises(KeyError, get_dict_value, d, "x", as_dict=False)
+
+
+class HeaderParserTest(unittest.TestCase):
+    """Test parsing of 'If' and 'Range' headers."""
+
+    def _parse_if(self, value):
+        environ = {"HTTP_IF": value}
+        parse_if_header_dict(environ)
+        return environ["wsgidav.conditions.if"], environ["wsgidav.ifLockTokenList"]
+
+    def testIfHeader(self):
+        if_dict, tokens = self._parse_if("(<opaquelocktoken:123>)")
+        assert if_dict == {"*": [[(True, "locktoken", "opaquelocktoken:123")]]}
+        assert tokens == ["opaquelocktoken:123"]
+
+        if_dict, tokens = self._parse_if(
+            '<http://x/a> (<urn:uuid:1> ["etag1"]) (Not <DAV:no-lock>)'
+        )
+        assert if_dict == {
+            "http://x/a": [
+                [(True, "locktoken", "urn:uuid:1"), (True, "entity", "etag1")],
+                [(False, "locktoken", "DAV:no-lock")],
+            ]
+        }
+        assert tokens == ["urn:uuid:1", "DAV:no-lock"]
+
+    def testRangeHeader(self):
+        assert obtain_content_ranges("bytes=0-499", 1000) == ([(0, 499, 500)], 500)
+        assert obtain_content_ranges("bytes=500-", 1000) == ([(500, 999, 500)], 500)
+        assert obtain_content_ranges("bytes=-100", 1000) == ([(900, 999, 100)], 100)
+        assert obtain_content_ranges("bytes=0-1999", 1000) == ([(0, 999, 1000)], 1000)
+        # Overlapping and adjacent ranges are merged, highest start comes first
+        assert obtain_content_ranges("bytes=100-200,0-50,40-99,300-310", 1000) == (
+            [(300, 310, 11), (0, 200, 201)],
+            212,
+        )
+        assert obtain_content_ranges("bytes=0-10,5-6,8-9", 1000) == ([(0, 10, 11)], 11)
+
+    def testHeaderParserPerformance(self):
+        """Malicious headers must be parsed in linear time (no ReDoS)."""
+        n = 100_000
+        payloads = [
+            (self._parse_if, "<" * n),
+            (self._parse_if, "(" * n),
+            (self._parse_if, "(<" * n),
+            (self._parse_if, "<(" * n),
+            (lambda v: obtain_content_ranges(v, 1000), "1" * n),
+            (lambda v: obtain_content_ranges(v, 1000), "-" * n),
+            (
+                lambda v: obtain_content_ranges(v, 10**9),
+                "bytes=" + ",".join(f"{2 * i}-{2 * i}" for i in range(n // 5)),
+            ),
+        ]
+        for fn, value in payloads:
+            start = time.monotonic()
+            fn(value)
+            elap = time.monotonic() - start
+            # Quadratic implementations take many seconds here
+            assert elap < 1.0, f"Parsing {value[:20]!r}... took {elap:.2f} sec"
 
 
 class LoggerTest(unittest.TestCase):

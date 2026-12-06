@@ -13,6 +13,7 @@
 - Added [#390](https://github.com/mar10/wsgidav/issues/390)
   New option `allow_propfind_infinite` (default: true). Set to false to reject
   PROPFIND requests with `Depth: infinity` (or no Depth header).
+- Fixed Parsing of `If` and `Range` headers performance.
 
 ## 4.4.0 / 2026-10-24
 

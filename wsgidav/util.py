@@ -1487,7 +1487,10 @@ def get_file_etag(file_path):
 # ========================================================================
 
 # Range Specifiers
-reByteRangeSpecifier = re.compile("(([0-9]+)-([0-9]*))")
+# The negative lookbehind makes search() only try matches at the start of a
+# digit run. Otherwise input like '1111...' (without '-') would be rescanned
+# from every position (quadratic runtime / ReDoS).
+reByteRangeSpecifier = re.compile("(?<![0-9])(([0-9]+)-([0-9]*))")
 reSuffixByteRangeSpecifier = re.compile("(-([0-9]+))")
 
 
@@ -1543,24 +1546,22 @@ def obtain_content_ranges(range_header, filesize):
                 list_ranges.append((range_start, range_end))
                 is_matched = True
 
-    # consolidate ranges
+    # Consolidate overlapping or adjacent ranges in a single pass over the
+    # sorted list (O(n log n), a nested loop would be quadratic in the number
+    # of ranges).
     list_ranges.sort()
-    list_ranges_2 = []
-    total_length = 0
-    while len(list_ranges) > 0:
-        (rfirstpos, rlastpos) = list_ranges.pop()
-        counter = len(list_ranges)
-        while counter > 0:
-            (nfirstpos, nlastpos) = list_ranges[counter - 1]
-            if nlastpos < rfirstpos - 1 or nfirstpos > nlastpos + 1:
-                pass
-            else:
-                rfirstpos = min(rfirstpos, nfirstpos)
-                rlastpos = max(rlastpos, nlastpos)
-                del list_ranges[counter - 1]
-            counter = counter - 1
-        list_ranges_2.append((rfirstpos, rlastpos, rlastpos - rfirstpos + 1))
-        total_length = total_length + rlastpos - rfirstpos + 1
+    merged = []
+    for first, last in list_ranges:
+        if merged and first <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], last)
+        else:
+            merged.append([first, last])
+
+    # Return ranges ordered by descending start position (as before)
+    list_ranges_2 = [
+        (first, last, last - first + 1) for first, last in reversed(merged)
+    ]
+    total_length = sum(r[2] for r in list_ranges_2)
 
     return (list_ranges_2, total_length)
 
@@ -1684,9 +1685,13 @@ def evaluate_http_conditionals(dav_res, last_modified, entity_tag, environ):
     return
 
 
-reIfSeparator = re.compile(r"(\<([^>]+)\>)|(\(([^\)]+)\))")
-reIfHeader = re.compile(r"\<([^>]+)\>([^<]+)")
-reIfTagList = re.compile(r"\(([^)]+)\)")
+# Note: the opening delimiter is excluded from the character classes, so a
+# failed match stops at the next '<' or '(' instead of scanning to the end of
+# the input. This keeps findall() linear (avoids quadratic backtracking / ReDoS
+# on input like '<<<<...' or '((((...').
+reIfSeparator = re.compile(r"(<([^<>]+)>)|(\(([^()]+)\))")
+reIfHeader = re.compile(r"<([^<>]+)>([^<]+)")
+reIfTagList = re.compile(r"\(([^()]+)\)")
 reIfTagListContents = re.compile(r"(\S+)")
 
 
