@@ -47,6 +47,7 @@ DEFAULT_CONFIG = {
         "emulate_win32_lastmod": False,  # True: support Win32LastModifiedTime
         "re_encode_path_info": True,  # (See issue #73)
         "unquote_path_info": False,  # (See issue #8, #228)
+        "macos_omit_quota_props": False,  # (See issue #386)
         # "accept_put_without_content_length": True,  # (See issue #10, #282)
         # "treat_root_options_as_asterisk": False, # Hotfix for WinXP / Vista: accept 'OPTIONS /' for a 'OPTIONS *'
         # "win_accept_anonymous_options": False,
