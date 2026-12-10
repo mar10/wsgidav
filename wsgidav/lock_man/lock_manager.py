@@ -36,8 +36,8 @@ The lock data model is a dictionary with these fields:
 
 """
 
-import secrets
 import time
+import uuid
 from contextlib import contextmanager
 from pprint import pformat
 
@@ -61,7 +61,7 @@ _logger = util.get_module_logger("wsgidav.lock_man")
 
 
 def generate_lock_token():
-    return "opaquelocktoken:" + util.to_str(hex(secrets.randbits(256)))
+    return f"opaquelocktoken:{uuid.uuid4()}"
 
 
 def normalize_lock_root(path):
@@ -89,9 +89,12 @@ def lock_string(lock_dict):
             util.get_log_time(lock_dict["expire"]), lock_dict["expire"] - time.time()
         )
 
+    token = lock_dict.get("token", "????").split(":", 1)[-1]
+    if token.startswith("0x"):
+        token = token[2:]
+
     return "Lock(<{}..>, {!r}, {}, {}, depth-{}, until {}".format(
-        # first 4 significant token characters
-        lock_dict.get("token", "?" * 30)[18:22],
+        token[:4],
         lock_dict.get("root"),
         lock_dict.get("principal"),
         lock_dict.get("scope"),

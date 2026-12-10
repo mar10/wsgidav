@@ -3,6 +3,8 @@
 ## 5.0.0 / Unreleased
 
 - Use ruff instead of black/isort
+- [#388](https://github.com/mar10/wsgidav/issues/388)
+  Use shorter UUIDv4 lock tokens while keeping existing tokens valid.
 
 ## 4.4.1 / Unreleased
 
