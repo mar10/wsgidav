@@ -12,7 +12,7 @@ config:
       file: wsgidav/__init__.py
   max_increment: minor
   branches:                  # Allowed git branches
-    - master
+    - main
 
 tasks:
   # 'check': Assert preconditons and fail otherwise
@@ -85,7 +85,7 @@ tasks:
     message: |
       Released {version}
 
-      [Changelog](https://github.com/{repo}/blob/master/CHANGELOG.md),
+      [Changelog](https://github.com/{repo}/blob/main/CHANGELOG.md),
       [Commit details](https://github.com/{repo}/compare/{org_tag_name}...{tag_name}).
     # draft: true
     prerelease: null  # null: guess from version number format
