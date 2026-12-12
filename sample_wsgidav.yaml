@@ -46,6 +46,12 @@ block_size: 8192
 #: with Microsoft Office (default: true)
 add_header_MS_Author_Via: true
 
+#: Allow PROPFIND requests with `Depth: infinity` (default: true).
+#: A PROPFIND without Depth header is treated as `Depth: infinity` (RFC 4918).
+#: Set to false to reject those requests with '403 Forbidden' and the
+#: `DAV:propfind-finite-depth` precondition, e.g. for large collections.
+allow_propfind_infinite: true
+
 #: Default encoding for text files. #: If null (default), use system default encoding.
 #: Otherwise specify a string like "utf-8". Pass None to prevent '; charset=' header.
 default_charset: 'utf-8'

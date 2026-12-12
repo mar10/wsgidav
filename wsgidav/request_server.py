@@ -93,6 +93,9 @@ class RequestServer:
         self.block_size = environ["wsgidav.config"].get(
             "block_size", DEFAULT_BLOCK_SIZE
         )
+        self.allow_propfind_infinite = environ["wsgidav.config"].get(
+            "allow_propfind_infinite", True
+        )
 
         # Convert 'infinity' and 'T'/'F' to a common case
         if environ.get("HTTP_DEPTH") is not None:

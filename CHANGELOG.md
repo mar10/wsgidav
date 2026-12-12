@@ -6,10 +6,13 @@
 
 ## 4.4.1 / Unreleased
 
-- Support Python 3.14 and 3.15 (@)
+- Support Python 3.14 and 3.15
 - Fix cross realm COPY/MOVE (@janmrow)
 - Changed [#388](https://github.com/mar10/wsgidav/issues/388)
   Use shorter UUIDv4 lock tokens while keeping existing tokens valid.
+- Added [#390](https://github.com/mar10/wsgidav/issues/390)
+  New option `allow_propfind_infinite` (default: true). Set to false to reject
+  PROPFIND requests with `Depth: infinity` (or no Depth header).
 
 ## 4.4.0 / 2026-10-24
 

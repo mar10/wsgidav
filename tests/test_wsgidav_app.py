@@ -48,7 +48,9 @@ except ImportError:
 class ServerTest(unittest.TestCase):
     """Test wsgidav_app using paste.fixture."""
 
-    def _makeWsgiDAVApp(self, share_path, with_authentication, fs_opts=None):
+    def _makeWsgiDAVApp(
+        self, share_path, with_authentication, fs_opts=None, config_opts=None
+    ):
         provider = FilesystemProvider(share_path, fs_opts=fs_opts or {})
 
         config = {
@@ -61,6 +63,8 @@ class ServerTest(unittest.TestCase):
             "property_manager": None,  # None: no property manager
             "lock_storage": True,  # True: use LockManager(lock_storage.LockStorageDict)
         }
+        if config_opts:
+            config.update(config_opts)
 
         if with_authentication:
             config["http_authenticator"].update(
@@ -248,6 +252,36 @@ class ServerTest(unittest.TestCase):
         app.get("/file1.txt", headers=headers, status=200)
         # Non-existing resource (expect 404 NotFound)
         app.get("/not_existing_file.txt", headers=headers, status=404)
+
+    def testPropfindInfiniteDepth(self):
+        """`allow_propfind_infinite` controls 'Depth: infinity' PROPFIND (#390)."""
+        body = b'<D:propfind xmlns:D="DAV:"><D:allprop/></D:propfind>'
+
+        def propfind(app, depth, status):
+            headers = {"Content-Type": "application/xml"}
+            if depth is not None:
+                headers["Depth"] = depth
+            return app.request(
+                "/", method="PROPFIND", headers=headers, body=body, status=status
+            )
+
+        # Default: infinite depth is allowed, missing Depth means infinity
+        res = propfind(self.app, None, 207)
+        assert "/subfolder/" in res.text
+        propfind(self.app, "infinity", 207)
+
+        app = webtest.TestApp(
+            self._makeWsgiDAVApp(
+                self.root_path, False, config_opts={"allow_propfind_infinite": False}
+            )
+        )
+        propfind(app, "0", 207)
+        propfind(app, "1", 207)
+        res = propfind(app, "infinity", 403)
+        assert "propfind-finite-depth" in res.text
+        propfind(app, "Infinity", 403)
+        res = propfind(app, None, 403)
+        assert "propfind-finite-depth" in res.text
 
     def testFollowSymlinksRejectsTraversalWithoutSymlink(self):
         """Traversal outside root must fail, even when follow_symlinks is enabled."""
