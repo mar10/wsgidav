@@ -3,10 +3,10 @@
 ## 5.0.0 / Unreleased
 
 - Use ruff instead of black/isort
-- Support Python 3.14 and 3.15
 
 ## 4.4.1 / Unreleased
 
+- Support Python 3.14 and 3.15 (@)
 - Fix cross realm COPY/MOVE (@janmrow)
 
 ## 4.4.0 / 2026-10-24
