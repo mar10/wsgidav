@@ -320,6 +320,43 @@ class RequestServer:
 
         return
 
+    #: Local names of quota properties that are omitted by the
+    #: `hotfixes.macos_omit_quota_props` option.
+    _MACOS_QUOTA_PROP_NAMES = frozenset(
+        ("quota", "quotaused", "quota-used-bytes", "quota-available-bytes")
+    )
+
+    def _omit_macos_quota_props(self, environ, prop_name_list):
+        """Return `prop_name_list` without quota properties, if the hotfix applies.
+
+        macOS Finder (WebDAVFS) requests Apple's non-standard `quotaused`
+        property together with the RFC 4331 quota properties when mounting.
+        If any of them is answered with a 404 propstat, Finder may hang for
+        ~90 seconds (see issue #386).
+        When `hotfixes.macos_omit_quota_props` is enabled and `quotaused` is
+        requested, all quota properties are left out of the response.
+        Standard RFC 4331 requests (without `quotaused`) are not affected.
+        Properties are matched by local name, regardless of namespace.
+        """
+        config = environ["wsgidav.config"]
+        hotfixes = util.get_dict_value(config, "hotfixes", as_dict=True)
+        if not hotfixes.get("macos_omit_quota_props", False):
+            return prop_name_list
+
+        # '{DAV:}quotaused' -> 'quotaused'
+        local_names = [n.rsplit("}", 1)[-1] for n in prop_name_list]
+        if "quotaused" not in local_names:
+            return prop_name_list
+
+        res, omitted = [], []
+        for name, local_name in zip(prop_name_list, local_names):
+            if local_name in self._MACOS_QUOTA_PROP_NAMES:
+                omitted.append(name)
+            else:
+                res.append(name)
+        _logger.debug(f"hotfixes.macos_omit_quota_props: omitting {omitted}")
+        return res
+
     def do_PROPFIND(self, environ, start_response):
         """
         TODO: does not yet support If and If HTTP Conditions
@@ -392,6 +429,9 @@ class RequestServer:
                 propFindMode = "named"
                 for pfpnode in pfnode:
                     propNameList.append(pfpnode.tag)
+
+        if propFindMode == "named":
+            propNameList = self._omit_macos_quota_props(environ, propNameList)
 
         # --- Build list of resource URIs
 

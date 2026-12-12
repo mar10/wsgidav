@@ -81,6 +81,11 @@ hotfixes:
     #: Hotfix for WinXP / Vista: accept 'OPTIONS /' for a 'OPTIONS *'
     #: (default: false)
     treat_root_options_as_asterisk: false
+    #: Omit quota properties from PROPFIND responses when macOS Finder
+    #: requests Apple's `quotaused` property (avoids a ~90 s mount delay
+    #: on macOS Tahoe, see issue #386). Standard RFC 4331 quota requests from
+    #: other clients are not affected.
+    macos_omit_quota_props: false
 
 
 # ----------------------------------------------------------------------------
