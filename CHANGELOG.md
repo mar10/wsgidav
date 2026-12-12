@@ -8,6 +8,8 @@
 
 - Support Python 3.14 and 3.15 (@)
 - Fix cross realm COPY/MOVE (@janmrow)
+- Changed [#388](https://github.com/mar10/wsgidav/issues/388)
+  Use shorter UUIDv4 lock tokens while keeping existing tokens valid.
 
 ## 4.4.0 / 2026-10-24
 

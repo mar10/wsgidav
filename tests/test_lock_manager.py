@@ -8,6 +8,8 @@ import sys
 import unittest
 from tempfile import gettempdir
 from time import sleep
+from unittest.mock import patch
+from uuid import UUID
 
 from wsgidav.dav_error import DAVError
 from wsgidav.lock_man import lock_manager, lock_storage
@@ -215,8 +217,18 @@ class BasicTest(unittest.TestCase):
         assert lock_dict["owner"] == self.owner
         assert lock_dict["principal"] == self.principal
 
+        tok = lock_dict["token"]
+        assert len(tok.encode("ascii")) == 52
+        scheme, token_id = tok.split(":", 1)
+        assert scheme == "opaquelocktoken"
+        token_uuid = UUID(token_id)
+        assert token_uuid.version == 4
+        assert str(token_uuid) == token_id
+        assert lock_manager.lock_string(lock_dict).startswith(
+            f"Lock(<{token_id[:4]}..>,"
+        )
+
         # Test lookup
-        tok = lock_dict.get("token")
         assert lm.get_lock(tok, key="root") == url
 
         lock_dict = lm.get_lock(tok)
@@ -258,6 +270,38 @@ class BasicTest(unittest.TestCase):
         assert not lm.is_url_locked_by_token("/dav/", tok), (
             "parent url reported as locked"
         )
+
+    def testLegacyTokenRefreshAndRelease(self):
+        """An existing hexadecimal token still identifies the same lock."""
+        lm = self.lm
+        token = "opaquelocktoken:0x" + "123456789abcdef0" * 4
+        with patch(
+            f"{type(lm.storage).__module__}.generate_lock_token", return_value=token
+        ):
+            lock = lm.acquire(
+                url=self.root,
+                lock_type="write",
+                lock_scope="exclusive",
+                lock_depth="0",
+                lock_owner=self.owner,
+                timeout=self.timeout,
+                principal=self.principal,
+                token_list=[],
+            )
+
+        assert lm.is_url_locked_by_token(self.root, token)
+        assert not lm.is_url_locked_by_token(self.root, token[:-1])
+        assert lock_manager.lock_string(lock).startswith("Lock(<1234..>,")
+
+        previous_expire = lock["expire"]
+        refreshed_lock = lm.refresh(token, timeout=self.timeout * 2)
+        assert refreshed_lock["token"] == token
+        assert refreshed_lock["expire"] > previous_expire
+        assert lm.get_lock(token) == refreshed_lock
+
+        lm.release(token)
+        assert lm.get_lock(token) is None
+        assert not lm.is_url_locked(self.root)
 
     def testTimeout(self):
         """Locks should be purged after expiration date."""

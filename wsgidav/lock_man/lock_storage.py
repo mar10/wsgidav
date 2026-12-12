@@ -62,12 +62,14 @@ class LockStorageDict:
     Notes:
         expire is stored as expiration date in seconds since epoch (not in
         seconds until expiration).
+        token is 'opaquelocktoken:' followed by a UUIDv4; locks stored by
+        older versions may still use a legacy '0x...' hexadecimal token.
 
     The dictionary is built like::
 
-        { 'URL2TOKEN:/temp/litmus/lockme': ['opaquelocktoken:0x1d7b86...',
-                                            'opaquelocktoken:0xd7d4c0...'],
-          'opaquelocktoken:0x1d7b86...': {
+        { 'URL2TOKEN:/temp/litmus/lockme': ['opaquelocktoken:1d7b86c2-...',
+                                            'opaquelocktoken:d7d4c0e5-...'],
+          'opaquelocktoken:1d7b86c2-...': {
             'depth': '0',
             'owner': "<?xml version=\'1.0\' encoding=\'UTF-8\'?>\\n<owner xmlns="DAV:">"
                 + "litmus test suite</owner>\\n",
@@ -75,10 +77,10 @@ class LockStorageDict:
             'root': '/temp/litmus/lockme',
             'scope': 'shared',
             'expire': 1261328382.4530001,
-            'token': 'opaquelocktoken:0x1d7b86...',
+            'token': 'opaquelocktoken:1d7b86c2-...',
             'type': 'write',
             },
-          'opaquelocktoken:0xd7d4c0...': {
+          'opaquelocktoken:d7d4c0e5-...': {
             'depth': '0',
             'owner': '<?xml version=\'1.0\' encoding=\'UTF-8\'?>\\n<owner xmlns="DAV:">'
                 + 'litmus: notowner_sharedlock</owner>\\n',
@@ -86,7 +88,7 @@ class LockStorageDict:
             'root': '/temp/litmus/lockme',
             'scope': 'shared',
             'expire': 1261328381.6040001,
-            'token': 'opaquelocktoken:0xd7d4c0...',
+            'token': 'opaquelocktoken:d7d4c0e5-...',
             'type': 'write'
            },
          }
