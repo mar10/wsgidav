@@ -93,9 +93,13 @@ class Impersonator(BaseMiddleware):
 
     def __call__(self, environ, start_response):
         if environ.get('wsgi.multithread', True) is True:
-            raise Exception('Impersonator middleware can not tolerate multithreading which causes race condition')
+            raise Exception(
+                'Impersonator middleware can not tolerate multithreading which causes race condition'
+            )
         username = environ.get("wsgidav.auth.user_name", "")
         ids = self._map_id(username)
+        if ids and ids.pw_uid == 0:
+            raise Exception('Impersonator can not switch to user=root for security reasons')
         with ImpersonateContext(ids):
             yield from self.next_app(environ, start_response)
 
@@ -118,7 +122,9 @@ class Impersonator(BaseMiddleware):
             )  # type: ignore
 
         if unix_username is None:
-            raise RuntimeError(f"Failed mapping HTTP username '{username}' to Unix username")
+            raise RuntimeError(
+                f"Failed mapping HTTP username '{username}' to Unix username"
+            )
 
         _logger.debug(
             f"impersonator: HTTP user {username or '(anonymous)'} -> Unix user {unix_username}"
@@ -126,12 +132,6 @@ class Impersonator(BaseMiddleware):
 
         try:
             passwd = pwd.getpwnam(unix_username)
-            if self.get_config("impersonator.reject_system_users", False) and passwd.pw_uid <= 999:
-                raise ValueError
-        except ValueError:
-            raise RuntimeError(
-                f"Unix user '{unix_username}' is a system user, impersonating rejected"
-            ) from None
         except Exception:
             raise RuntimeError(
                 f"Unix username '{unix_username}' does not exist"
