@@ -185,7 +185,7 @@ def _bench_script(opts):
     with Timing("500 x PROPFIND", 500, "{:>6.1f} req/sec"):
         for _ in range(500):
             client.propfind(
-                "/", properties="allprop", namespace="DAV:", depth=None, headers=None
+                "/", properties="allprop", namespace="DAV:", depth="0", headers=None
             )
         client.check_response()
 
