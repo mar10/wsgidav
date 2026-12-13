@@ -4,10 +4,9 @@
 
 - Use ruff instead of black/isort
 
-## 4.4.1 / Unreleased
+## 4.4.2 / Unreleased
 
 - Support Python 3.14 and 3.15
-- Fix cross realm COPY/MOVE (@janmrow)
 - Changed [#388](https://github.com/mar10/wsgidav/issues/388)
   Use shorter UUIDv4 lock tokens while keeping existing tokens valid.
 - Added [#390](https://github.com/mar10/wsgidav/issues/390)
@@ -18,6 +17,10 @@
   New option `hotfixes.macos_omit_quota_props` (default: false) to omit quota
   properties from PROPFIND responses when macOS Finder requests `quotaused`
   (avoids ~90 s mount delay on macOS Tahoe).
+
+## 4.4.1 / 2026-11-16
+
+- Fix cross realm COPY/MOVE (@janmrow)
 
 ## 4.4.0 / 2026-10-24
 
