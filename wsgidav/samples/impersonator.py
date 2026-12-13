@@ -35,6 +35,7 @@ Sample configuration for wsgidav.yaml::
 import os
 import pwd
 from contextlib import AbstractContextManager
+from typing import Optional
 from wsgidav import util
 from wsgidav.mw.base_mw import BaseMiddleware
 
@@ -44,7 +45,7 @@ _logger.debug(f"impersonator: initial uid:gid = {_init_pwd.pw_uid}:{_init_pwd.pw
 
 
 class ImpersonateContext(AbstractContextManager):
-    def __init__(self, pwd: pwd.struct_passwd | None) -> None:
+    def __init__(self, pwd: Optional[pwd.struct_passwd]) -> None:
         if pwd is None:
             self._enabled = False
             return
@@ -101,7 +102,7 @@ class Impersonator(BaseMiddleware):
     def is_disabled(self):  # type: ignore
         return not self.get_config("impersonator.enable", False)  # type: ignore
 
-    def _map_id(self, username: str) -> pwd.struct_passwd | None:
+    def _map_id(self, username: str) -> Optional[pwd.struct_passwd]:
         if self.is_disabled():
             return None
 
