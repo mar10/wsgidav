@@ -35,13 +35,15 @@ Sample configuration for wsgidav.yaml::
 import os
 import pwd
 from contextlib import AbstractContextManager
-from typing import Optional
+from typing import List, Optional
 from wsgidav import util
 from wsgidav.mw.base_mw import BaseMiddleware
 
 _logger = util.get_module_logger(__name__)
-_init_pwd = pwd.getpwuid(os.geteuid())
-_logger.debug(f"impersonator: initial uid:gid = {_init_pwd.pw_uid}:{_init_pwd.pw_gid}")
+_init_uid = os.geteuid()
+_init_gid = os.getegid()
+_init_grps = os.getgroups()
+_logger.debug(f"impersonator: initial uid:gid:groups = {_init_uid}:{_init_gid}:{_init_grps}")
 
 
 class ImpersonateContext(AbstractContextManager):
@@ -53,33 +55,37 @@ class ImpersonateContext(AbstractContextManager):
         self._enabled = True
         self._pwd = pw
 
-        if os.geteuid() != _init_pwd.pw_uid or os.getegid() != _init_pwd.pw_gid:
+        if os.geteuid() != _init_uid or os.getegid() != _init_gid:
             raise Exception(
                 "current ids mismatched with init ids: "
-                f"{os.geteuid()}:{os.getegid()} versus {_init_pwd.pw_uid}:{_init_pwd.pw_gid}, "
+                f"{os.geteuid()}:{os.getegid()} versus {_init_uid}:{_init_gid}, "
                 "multithreading MUST be disabled for impersonator to function correctly"
             )
 
     def __enter__(self):
         if not self._enabled:
             return
-        self._switch_id(self._pwd)
+        self._switch_id(
+            uid=self._pwd.pw_uid,
+            gid=self._pwd.pw_gid,
+            groups=os.getgrouplist(self._pwd.pw_name, self._pwd.pw_gid)
+        )
         _logger.debug(f"impersonator: set uid:gid = {os.geteuid()}:{os.getegid()}")
         _logger.debug(f"impersonator: set groups = {os.getgroups()}")
 
     def __exit__(self, exc_type, exc_value, traceback, /):
         if not self._enabled:
             return
-        self._switch_id(_init_pwd)
+        self._switch_id(_init_uid, _init_gid, _init_grps)
         _logger.debug(f"impersonator: reset uid:gid = {os.geteuid()}:{os.getegid()}")
         _logger.debug(f"impersonator: reset groups = {os.getgroups()}")
 
     @staticmethod
-    def _switch_id(pw: pwd.struct_passwd) -> None:
+    def _switch_id(uid: int, gid: int, groups: List[int]) -> None:
         try:
-            os.initgroups(pw.pw_name, pw.pw_gid)
-            os.setegid(pw.pw_gid)
-            os.seteuid(pw.pw_uid)
+            os.setgroups(groups)
+            os.setegid(gid)
+            os.seteuid(uid)
         except BaseException as e:
             try:
                 _logger.critical(f'failed switching user id context: {e}')
