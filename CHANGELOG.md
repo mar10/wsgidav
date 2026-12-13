@@ -3,6 +3,14 @@
 ## 5.0.0 / Unreleased
 
 - Use ruff instead of black/isort
+- Changed [#390](https://github.com/mar10/wsgidav/issues/390)
+  **Breaking:** `allow_propfind_infinite` now defaults to false: PROPFIND requests on
+  collections with `Depth: infinity` (or no Depth header) are rejected with
+  `403 Forbidden` and the `DAV:propfind-finite-depth` precondition.
+  Non-collections are not affected. Set to true to restore the previous behavior.
+- Fixed [#390](https://github.com/mar10/wsgidav/issues/390)
+  PROPFIND on a non-existing resource returns `404 Not Found` instead of
+  `403 Forbidden` when infinite depth is disabled.
 
 ## 4.4.2 / Unreleased
 

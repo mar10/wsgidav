@@ -257,24 +257,19 @@ class ServerTest(unittest.TestCase):
         """`allow_propfind_infinite` controls 'Depth: infinity' PROPFIND (#390)."""
         body = b'<D:propfind xmlns:D="DAV:"><D:allprop/></D:propfind>'
 
-        def propfind(app, depth, status):
+        def propfind(app, depth, status, path="/"):
             headers = {"Content-Type": "application/xml"}
             if depth is not None:
                 headers["Depth"] = depth
             return app.request(
-                "/", method="PROPFIND", headers=headers, body=body, status=status
+                path, method="PROPFIND", headers=headers, body=body, status=status
             )
 
-        # Default: infinite depth is allowed, missing Depth means infinity
-        res = propfind(self.app, None, 207)
-        assert "/subfolder/" in res.text
-        propfind(self.app, "infinity", 207)
+        self.app.put("/file1.txt", params=b"data", status=201)
 
-        app = webtest.TestApp(
-            self._makeWsgiDAVApp(
-                self.root_path, False, config_opts={"allow_propfind_infinite": False}
-            )
-        )
+        # Default: infinite depth is rejected for collections,
+        # missing Depth means infinity
+        app = self.app
         propfind(app, "0", 207)
         propfind(app, "1", 207)
         res = propfind(app, "infinity", 403)
@@ -282,6 +277,20 @@ class ServerTest(unittest.TestCase):
         propfind(app, "Infinity", 403)
         res = propfind(app, None, 403)
         assert "propfind-finite-depth" in res.text
+        # Non-collections are not affected
+        propfind(app, "infinity", 207, path="/file1.txt")
+        propfind(app, None, 207, path="/file1.txt")
+        # Non-existing resources still return 404
+        propfind(app, None, 404, path="/not_existing/")
+
+        app = webtest.TestApp(
+            self._makeWsgiDAVApp(
+                self.root_path, False, config_opts={"allow_propfind_infinite": True}
+            )
+        )
+        res = propfind(app, None, 207)
+        assert "/subfolder/" in res.text
+        propfind(app, "infinity", 207)
 
     def testFollowSymlinksRejectsTraversalWithoutSymlink(self):
         """Traversal outside root must fail, even when follow_symlinks is enabled."""
