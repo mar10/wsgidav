@@ -45,13 +45,13 @@ _logger.debug(f"impersonator: initial uid:gid = {_init_pwd.pw_uid}:{_init_pwd.pw
 
 
 class ImpersonateContext(AbstractContextManager):
-    def __init__(self, pwd: Optional[pwd.struct_passwd]) -> None:
-        if pwd is None:
+    def __init__(self, pw: Optional[pwd.struct_passwd]) -> None:
+        if pw is None:
             self._enabled = False
             return
 
         self._enabled = True
-        self._pwd = pwd
+        self._pwd = pw
 
         if os.geteuid() != _init_pwd.pw_uid or os.getegid() != _init_pwd.pw_gid:
             raise Exception(
@@ -75,11 +75,11 @@ class ImpersonateContext(AbstractContextManager):
         _logger.debug(f"impersonator: reset groups = {os.getgroups()}")
 
     @staticmethod
-    def _switch_id(p: pwd.struct_passwd) -> None:
+    def _switch_id(pw: pwd.struct_passwd) -> None:
         try:
-            os.initgroups(p.pw_name, p.pw_gid)
-            os.setegid(p.pw_gid)
-            os.seteuid(p.pw_uid)
+            os.initgroups(pw.pw_name, pw.pw_gid)
+            os.setegid(pw.pw_gid)
+            os.seteuid(pw.pw_uid)
         except BaseException as e:
             try:
                 _logger.critical(f'failed switching user id context: {e}')
