@@ -62,20 +62,28 @@ class ImpersonateContext(AbstractContextManager):
     def __enter__(self):
         if not self._enabled:
             return
-        os.seteuid(self._pwd.pw_uid)
-        os.setegid(self._pwd.pw_gid)
-        os.initgroups(self._pwd.pw_name, self._pwd.pw_gid)
+        self._switch_id(self._pwd)
         _logger.debug(f"impersonator: set uid:gid = {os.geteuid()}:{os.getegid()}")
         _logger.debug(f"impersonator: set groups = {os.getgroups()}")
 
     def __exit__(self, exc_type, exc_value, traceback, /):
         if not self._enabled:
             return
-        os.seteuid(_init_pwd.pw_uid)
-        os.setegid(_init_pwd.pw_gid)
-        os.initgroups(_init_pwd.pw_name, _init_pwd.pw_gid)
+        self._switch_id(_init_pwd)
         _logger.debug(f"impersonator: reset uid:gid = {os.geteuid()}:{os.getegid()}")
         _logger.debug(f"impersonator: reset groups = {os.getgroups()}")
+
+    @staticmethod
+    def _switch_id(p: pwd.struct_passwd) -> None:
+        try:
+            os.initgroups(p.pw_name, p.pw_gid)
+            os.setegid(p.pw_gid)
+            os.seteuid(p.pw_uid)
+        except BaseException as e:
+            try:
+                _logger.critical(f'failed switching user id context: {e}')
+            finally:
+                os._exit(1)
 
 
 class Impersonator(BaseMiddleware):
@@ -83,6 +91,8 @@ class Impersonator(BaseMiddleware):
         super().__init__(wsgidav_app, next_app, config)
 
     def __call__(self, environ, start_response):
+        if environ.get('wsgi.multithread', True) is True:
+            raise Exception('Impersonator middleware can not tolerate multithreading which causes race condition')
         username = environ.get("wsgidav.auth.user_name", "")
         ids = self._map_id(username)
         with ImpersonateContext(ids):
