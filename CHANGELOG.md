@@ -17,6 +17,10 @@
   New option `hotfixes.macos_omit_quota_props` (default: false) to omit quota
   properties from PROPFIND responses when macOS Finder requests `quotaused`
   (avoids ~90 s mount delay on macOS Tahoe).
+- Fixed [#395](https://github.com/mar10/wsgidav/issues/395)
+  The sample `VirtualTextResource` now honors its `display_type` argument, and the
+  virtual non-collection samples (`dav_provider_tools`, `virtual_dav_provider`)
+  implement `support_etag()`, so they can be instantiated again.
 
 ## 4.4.1 / 2026-11-16
 
