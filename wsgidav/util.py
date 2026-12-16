@@ -1553,7 +1553,7 @@ def obtain_content_ranges(range_header, filesize):
                     # TODO: set "Content-Range: bytes */filesize"
                     fail(
                         HTTP_RANGE_NOT_SATISFIABLE,
-                        f"Requested range starts behind file size ({range_start} >= {filesize})",
+                        f"Requested range starts behind file size ({filesize})",
                         add_headers=[("Content-Range", f"bytes */{filesize}")],
                     )
                 else:
