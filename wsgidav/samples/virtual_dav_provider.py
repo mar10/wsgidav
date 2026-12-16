@@ -439,6 +439,9 @@ class _VirtualNonCollection(DAVNonCollection):
     def get_etag(self):
         return None
 
+    def support_etag(self):
+        return False
+
     def get_last_modified(self):
         return None
 

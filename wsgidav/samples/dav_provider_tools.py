@@ -79,6 +79,9 @@ class _VirtualNonCollection(DAVNonCollection):
     def get_etag(self):
         return None
 
+    def support_etag(self):
+        return False
+
     def get_last_modified(self):
         return None
 
@@ -118,7 +121,7 @@ class VirtualTextResource(_VirtualNonCollection):
         return self.display_name or self.name
 
     def get_display_info(self):
-        return {"type": "Virtual info file"}
+        return {"type": self.display_type or "Virtual info file"}
 
     def prevent_locking(self):
         return True
