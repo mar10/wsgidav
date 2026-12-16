@@ -177,6 +177,8 @@ http_authenticator:
     accept_digest: true
     #: true (default digest) or false (default basic)
     default_to_digest: true
+    #: Seconds until an issued digest nonce becomes stale
+    digest_nonce_ttl: 300
     #: Header field that will be accepted as authorized user.
     #: Including quotes, for example: trusted_auth_header = 'REMOTE_USER'
     trusted_auth_header: null

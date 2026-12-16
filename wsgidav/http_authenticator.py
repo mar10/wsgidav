@@ -82,6 +82,7 @@ import hmac
 import inspect
 import re
 import secrets
+import threading
 import time
 from hashlib import md5
 from textwrap import dedent
@@ -171,6 +172,8 @@ class HTTPAuthenticator(BaseMiddleware):
         self.accept_digest = auth_conf.get("accept_digest", True)
         self.default_to_digest = auth_conf.get("default_to_digest", True)
         self.trusted_auth_header = auth_conf.get("trusted_auth_header", None)
+        #: Seconds after which an issued digest nonce is considered stale.
+        self.digest_nonce_ttl = float(auth_conf.get("digest_nonce_ttl", 300))
 
         if not dc.supports_http_digest_auth() and (
             self.accept_digest or self.default_to_digest or not self.accept_basic
@@ -180,7 +183,14 @@ class HTTPAuthenticator(BaseMiddleware):
                 "Set accept_basic=True, accept_digest=False, default_to_digest=False"
             )
 
-        self._nonce_dict = dict([])
+        # Issued digest nonces: nonce -> (issue time, set of used nonce-counts).
+        # Insertion ordered, so the oldest nonces are evicted first. An evicted
+        # nonce is unknown and therefore rejected (never replayable).
+        # Note: this state is per process. With several worker processes, a
+        # client must be routed to the worker that issued its nonce (otherwise
+        # it simply gets a `stale=true` challenge and retries).
+        self._nonce_dict = {}
+        self._nonce_lock = threading.Lock()
 
         # Note: the leading \b is required. Without it every interior position
         # of a run of word characters starts a match attempt that consumes the
@@ -317,7 +327,58 @@ class HTTPAuthenticator(BaseMiddleware):
         )
         return self.send_basic_auth_response(environ, start_response)
 
-    def send_digest_auth_response(self, environ, start_response):
+    _NONCE_MAX_COUNT = 10000
+
+    def _register_nonce(self, nonce):
+        """Remember a freshly issued nonce, evicting expired / oldest ones."""
+        now = time.time()
+        with self._nonce_lock:
+            nd = self._nonce_dict
+            # Oldest entries come first: drop expired ones and enforce the limit
+            while nd:
+                oldest = next(iter(nd))
+                if (
+                    len(nd) >= self._NONCE_MAX_COUNT
+                    or now - nd[oldest][0] > self.digest_nonce_ttl
+                ):
+                    del nd[oldest]
+                else:
+                    break
+            nd[nonce] = (now, set())
+
+    def _consume_nonce(self, nonce, nc):
+        """Validate nonce authenticity, lifetime and nonce-count (RFC 7616, 5.4).
+
+        Must only be called after the digest response was verified, so a third
+        party cannot use up nonce-counts with bogus requests.
+
+        Returns:
+            None if accepted, else a reason string (client gets a stale challenge)
+        """
+        # Without qop there is no nonce-count: such a nonce can be used only once.
+        nc_value = None
+        if nc is not None:
+            try:
+                nc_value = int(nc, 16)
+            except ValueError:
+                return f"Invalid nonce-count {nc!r}"
+            if len(nc) != 8 or nc_value < 1:
+                return f"Invalid nonce-count {nc!r}"
+
+        with self._nonce_lock:
+            entry = self._nonce_dict.get(nonce)
+            if entry is None:
+                return "Unknown nonce"
+            issued, used_ncs = entry
+            if time.time() - issued > self.digest_nonce_ttl:
+                del self._nonce_dict[nonce]
+                return "Nonce expired"
+            if nc_value in used_ncs:
+                return f"Replayed nonce-count {nc!r}"
+            used_ncs.add(nc_value)
+        return None
+
+    def send_digest_auth_response(self, environ, start_response, stale=False):
         realm = self.domain_controller.get_domain_realm(environ["PATH_INFO"], environ)
         # Use a cryptographically secure random nonce (128-bit) instead of
         # `random.getrandbits(32)` which is not a CSPRNG (CWE-338).
@@ -328,9 +389,12 @@ class HTTPAuthenticator(BaseMiddleware):
             timekey + ":" + etagkey + ":" + serverkey
         )
         nonce = calc_base64(nonce_source)
+        self._register_nonce(nonce)
         wwwauthheaders = (
             f'Digest realm="{realm}", nonce="{nonce}", algorithm=MD5, qop="auth"'
         )
+        if stale:
+            wwwauthheaders += ", stale=true"
 
         _logger.debug(
             f"401 Not Authorized for realm {realm!r} (digest): {wwwauthheaders}"
@@ -474,7 +538,7 @@ class HTTPAuthenticator(BaseMiddleware):
                     "Expected 'cnonce' in headers if qop is passed"
                 )
 
-        if "nc" in auth_header_dict:  # is read but nonce-count checking not implemented
+        if "nc" in auth_header_dict:
             req_nc = auth_header_dict["nc"]
         else:
             req_nc = None
@@ -544,6 +608,15 @@ class HTTPAuthenticator(BaseMiddleware):
                 #               .format(realm, req_username))
                 pass
 
+        is_stale = False
+        if not is_invalid_req:
+            # The digest is valid: now check nonce lifetime and replay.
+            nonce_error = self._consume_nonce(req_nonce, req_nc)
+            if nonce_error:
+                is_invalid_req = True
+                is_stale = True
+                invalid_req_reasons.append(nonce_error)
+
         if is_invalid_req:
             invalid_req_reasons.append(f"Headers:\n    {auth_header_dict}")
             if self._verbose >= 4:
@@ -556,7 +629,9 @@ class HTTPAuthenticator(BaseMiddleware):
                 _logger.warning(
                     f"Authentication (digest) failed for user {req_username!r}, realm {realm!r}."
                 )
-            return self.send_digest_auth_response(environ, start_response)
+            return self.send_digest_auth_response(
+                environ, start_response, stale=is_stale
+            )
 
         environ["wsgidav.auth.realm"] = realm
         environ["wsgidav.auth.user_name"] = req_username
