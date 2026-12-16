@@ -19,6 +19,9 @@
   New option `allow_propfind_infinite` (default: true). Set to false to reject
   PROPFIND requests with `Depth: infinity` (or no Depth header).
 - Fixed Parsing of `If` and `Range` headers performance.
+- Fixed [#398](https://github.com/mar10/wsgidav/issues/398)
+  Invalid `Range` values such as `bytes=500-499` are no longer reinterpreted as
+  suffix ranges (@Bloby22).
 - Added [#386](https://github.com/mar10/wsgidav/issues/386)
   New option `hotfixes.macos_omit_quota_props` (default: false) to omit quota
   properties from PROPFIND responses when macOS Finder requests `quotaused`
