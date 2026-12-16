@@ -483,4 +483,4 @@ This release contains **BREAKING CHANGES!**
 
 ## Until 0.4.0 alpha
 
-See https://github.com/mar10/wsgidav/blob/master/docs/source/changelog04.md
+See https://github.com/mar10/wsgidav/blob/main/docs/source/changelog04.md

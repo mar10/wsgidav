@@ -29,7 +29,7 @@ Happy hacking :)
 .. _forum: https://github.com/mar10/wsgidav/discussions
 .. _`the repository`: https://github.com/mar10/wsgidav
 .. _`Stackoverflow`: https://stackoverflow.com/questions/tagged/wsgidav
-.. _CHANGES: https://github.com/mar10/wsgidav/blob/master/CHANGELOG.md
+.. _CHANGES: https://github.com/mar10/wsgidav/blob/main/CHANGELOG.md
 
 
 Bug Reports and Feature Requests
@@ -257,7 +257,7 @@ Run Litmus Test Suite
 WebDAV - although unmaintained now.
 
 See the docstring in
-`test_litmus.py <https://github.com/mar10/wsgidav/blob/master/tests/test_litmus.py>`
+`test_litmus.py <https://github.com/mar10/wsgidav/blob/main/tests/test_litmus.py>`
 for details.
 
 Create a Pull Request
