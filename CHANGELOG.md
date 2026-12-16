@@ -69,6 +69,9 @@
 - Fix unauthenticated access to protected shares via share-route / path-normalization mismatch (@gh0stsh3ll56)
 - Use secrets module for generating lock tokens instead of random (@Un-Locksmith)
 - Fix digest authentication nonce generation and comparison (@jankesec)
+-   Fixed [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx)
+    Digest authentication: the `uri` of the `Authorization` header is now bound to
+    the request target (RFC 7616 section 3.4.6) (@moovingGun)
 
 
 ## 4.3.5 / 2026-06-27
