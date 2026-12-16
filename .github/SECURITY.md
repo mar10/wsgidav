@@ -50,7 +50,7 @@ Please do **not** use other channels, such as
 - email,
 - third-party vulnerability platforms or databases (e.g. VulDB, huntr, or
   similar bug bounty / disclosure services),
-- requesting a CVE directly from a CNA without going through the GHSA.
+- requesting a CVE directly from a CVE Numbering Authority (CNA) without going through the GHSA.
 
 Reports submitted through other channels may be ignored or answered late.
 A CVE, if applicable, will be requested by the maintainer through the GHSA.
