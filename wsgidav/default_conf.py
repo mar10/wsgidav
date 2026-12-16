@@ -72,6 +72,8 @@ DEFAULT_CONFIG = {
         "accept_basic": True,  # Allow basic authentication, True or False
         "accept_digest": True,  # Allow digest authentication, True or False
         "default_to_digest": True,  # True (default digest) or False (default basic)
+        # Seconds until an issued digest nonce is stale (client re-authenticates)
+        "digest_nonce_ttl": 300,
         # Name of a header field that will be accepted as authorized user
         "trusted_auth_header": None,
     },

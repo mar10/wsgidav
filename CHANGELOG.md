@@ -6,6 +6,12 @@
 
 ## 4.4.2 / Unreleased
 
+- Changed: Harden digest authentication against replay (follow-up to
+  [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx)).
+  Issued nonces are now tracked: unknown or expired nonces
+  (new option `http_authenticator.digest_nonce_ttl`, default 300 s) are answered
+  with a `stale=true` challenge, and a reused nonce-count is rejected.
+  Nonce state is kept per process.
 - Support Python 3.14 and 3.15
 - Changed [#388](https://github.com/mar10/wsgidav/issues/388)
   Use shorter UUIDv4 lock tokens while keeping existing tokens valid.

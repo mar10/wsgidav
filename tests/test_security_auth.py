@@ -8,6 +8,8 @@ Tests cover:
 """
 
 import re
+import secrets
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -347,6 +349,8 @@ class TestDigestUriBinding(unittest.TestCase):
         # so that an accepted request can be distinguished from a rejected one.
         self.next_app = MagicMock(return_value=[b"OK"])
         self.auth.next_app = self.next_app
+        # Digest nonces must have been issued by the server
+        self.auth._register_nonce("nonce")
 
     def test_captured_header_does_not_authenticate_another_resource(self):
         header = digest_header("user", "test_realm", "pass", "GET", "/secret.txt")
@@ -371,6 +375,120 @@ class TestDigestUriBinding(unittest.TestCase):
         )
         self.assertEqual(status, "401 Not Authorized")
         self.assertEqual(self.next_app.call_count, 1, "no further call to next_app")
+
+
+class TestDigestNonceTracking(unittest.TestCase):
+    """CWE-294: nonces must be issued by us, expire, and nonce-counts not repeat.
+
+    RFC 7616, sections 3.4 and 5.4.
+    """
+
+    def _environ(self, header=None, method="GET", path="/secret.txt"):
+        environ = {
+            "REQUEST_METHOD": method,
+            "SCRIPT_NAME": "",
+            "PATH_INFO": path,
+            "QUERY_STRING": "",
+            "SERVER_NAME": "localhost",
+            "SERVER_PORT": "80",
+            "wsgidav.config": {"verbose": 0},
+            "wsgidav.verbose": 0,
+        }
+        if header:
+            environ["HTTP_AUTHORIZATION"] = header
+        return environ
+
+    def _request(self, auth, header=None, **kw):
+        """Return (status, WWW-Authenticate, next_app called?)."""
+        # `make_auth()` passes the domain controller as `next_app`
+        auth.next_app = MagicMock(return_value=[b"OK"])
+        result = {}
+
+        def start_response(status, headers, exc_info=None):
+            result["status"] = status
+            result["www"] = dict(headers).get("WWW-Authenticate")
+
+        environ = self._environ(header, **kw)
+        if header:
+            auth.handle_digest_auth_request(environ, start_response)
+        else:
+            auth.send_digest_auth_response(environ, start_response)
+        return result.get("status"), result.get("www"), auth.next_app.called
+
+    def _challenge_nonce(self, auth):
+        _, www, _ = self._request(auth)
+        return re.search(r'nonce="([^"]+)"', www).group(1)
+
+    def _header(self, nonce, nc="00000001", method="GET", uri="/secret.txt"):
+        return digest_header(
+            "user", "test_realm", "pass", method, uri, nonce=nonce, nc=nc
+        )
+
+    def test_fresh_nonce_is_accepted_once_per_nc(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        _, _, ok = self._request(auth, self._header(nonce, "00000001"))
+        self.assertTrue(ok)
+        _, _, ok = self._request(auth, self._header(nonce, "00000002"))
+        self.assertTrue(ok)
+
+    def test_replayed_header_is_rejected(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        header = self._header(nonce)
+        self.assertTrue(self._request(auth, header)[2])
+        status, www, ok = self._request(auth, header)
+        self.assertFalse(ok)
+        self.assertTrue(status.startswith("401"))
+        self.assertIn("stale=true", www)
+
+    def test_out_of_order_nc_is_accepted(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        self.assertTrue(self._request(auth, self._header(nonce, "00000002"))[2])
+        self.assertTrue(self._request(auth, self._header(nonce, "00000001"))[2])
+
+    def test_unknown_nonce_is_rejected(self):
+        auth = make_auth()
+        status, www, ok = self._request(auth, self._header("forged-nonce"))
+        self.assertFalse(ok)
+        self.assertIn("stale=true", www)
+
+    def test_expired_nonce_is_rejected(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        auth._nonce_dict[nonce] = (time.time() - auth.digest_nonce_ttl - 1, set())
+        status, www, ok = self._request(auth, self._header(nonce))
+        self.assertFalse(ok)
+        self.assertIn("stale=true", www)
+
+    def test_invalid_nc_is_rejected(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        for nc in ("0", "00000000", "zzzzzzzz", "000000001"):
+            self.assertFalse(self._request(auth, self._header(nonce, nc))[2], nc)
+
+    def test_bad_response_does_not_consume_nc(self):
+        auth = make_auth()
+        nonce = self._challenge_nonce(auth)
+        good = self._header(nonce)
+        bad = good.replace('response="', 'response="0')
+        self.assertFalse(self._request(auth, bad)[2])
+        self.assertTrue(self._request(auth, good)[2])
+
+    def test_plain_challenge_is_not_stale(self):
+        auth = make_auth()
+        _, www, _ = self._request(auth)
+        self.assertNotIn("stale", www)
+
+    def test_nonce_store_is_bounded(self):
+        auth = make_auth()
+        first = self._challenge_nonce(auth)
+        for _ in range(auth._NONCE_MAX_COUNT + 5):
+            auth._register_nonce(secrets.token_hex(8))
+        self.assertLessEqual(len(auth._nonce_dict), auth._NONCE_MAX_COUNT)
+        # An evicted nonce is rejected, not replayable
+        self.assertFalse(self._request(auth, self._header(first))[2])
 
 
 if __name__ == "__main__":
