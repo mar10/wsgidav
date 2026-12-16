@@ -3,7 +3,10 @@
 """
 DAV provider that publishes a Mercurial repository.
 
-Note: This is **not** production code!
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
 
 The repository is rendered as three top level collections.
 

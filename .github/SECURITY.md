@@ -10,6 +10,14 @@ These project versions are currently being supported with security updates:
 | < 4.4   | :x:                |
 
 
+## Sample code
+
+The modules in `wsgidav/samples/` are **sample code**.
+They are not maintained, not covered by this security policy and not intended
+for production use. Use them at your own risk.
+Vulnerability reports against sample code are out of scope.
+
+
 ## Reporting a Vulnerability
 
 <!--

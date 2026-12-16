@@ -4,6 +4,11 @@
 Sample implementation of a DAV provider that provides a browsable,
 multi-categorized resource tree.
 
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
+
 Note that this is simply an example with no concrete real world benefit.
 But it demonstrates some techniques to customize WsgiDAV.
 

@@ -67,6 +67,23 @@ If you have additional information, add a comment there instead of creating a ne
     Does it play well with the other extensions?
 
 
+Sample Code
+===========
+
+.. warning::
+
+  The modules in ``wsgidav/samples/`` (and related example configurations) are
+  **sample code**.
+  They demonstrate techniques for customizing WsgiDAV, but they are **not
+  maintained**, not covered by the project's security policy and not intended
+  for production use.
+  Use them at your own risk.
+
+  Bug reports and pull requests for sample code may be accepted if they are
+  valid and harmless, but there is no guarantee of fixes, support or
+  compatibility between releases.
+
+
 Contributing Code
 =================
 

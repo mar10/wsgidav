@@ -2,6 +2,11 @@
 # Licensed under the MIT license: http://www.opensource.org/licenses/mit-license.php
 """
 Tools that make it easier to implement custom WsgiDAV providers.
+
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
 """
 
 import os

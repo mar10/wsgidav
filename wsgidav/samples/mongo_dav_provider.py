@@ -4,6 +4,11 @@
 Implementation of a WebDAV provider that provides a very basic, read-only
 resource layer emulation of a MongoDB database.
 
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
+
 Usage: add the following entries to wsgidav.conf::
 
     from wsgidav.samples.mongo_dav_provider import MongoResourceProvider

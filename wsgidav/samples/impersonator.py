@@ -8,6 +8,11 @@ current process to match the Unix user corresponding to the HTTP username.
 This is useful for applications that need to access files or resources with the
 permissions of a specific Unix user.
 
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
+
 NOTE: **Experimental**:
 This middleware is not thread-safe and should not be used in a
 multithreaded environment. It is designed to be used in a single-threaded

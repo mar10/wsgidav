@@ -5,6 +5,11 @@
 Implementation of a WebDAV provider that provides a very basic, read-only
 resource layer emulation of a MySQL database.
 
+.. note::
+    This module is **sample code**. It is not maintained, not covered by the
+    project's security policy and not intended for production use.
+    Use it at your own risk.
+
 This module is specific to the WsgiDAV application. It provides a
 classes ``MySQLBrowserProvider``.
 
