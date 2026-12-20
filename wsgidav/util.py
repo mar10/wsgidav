@@ -1491,7 +1491,20 @@ def get_file_etag(file_path):
 # digit run. Otherwise input like '1111...' (without '-') would be rescanned
 # from every position (quadratic runtime / ReDoS).
 reByteRangeSpecifier = re.compile("(?<![0-9])(([0-9]+)-([0-9]*))")
-reSuffixByteRangeSpecifier = re.compile("(-([0-9]+))")
+reSuffixByteRangeSpecifier = re.compile("-([0-9]+)")
+
+
+def _parse_range_value(value, filesize):
+    """Parse a Range header number, capped at ``filesize``.
+
+    Values are only compared against or clamped to the file size, so capping
+    preserves the result while avoiding ``int()`` conversion limits (and the
+    resulting ``ValueError``) for absurdly long digit strings sent by clients.
+    """
+    value = value.lstrip("0") or "0"
+    if len(value) > len(str(filesize)):
+        return filesize
+    return int(value)
 
 
 def obtain_content_ranges(range_header, filesize):
@@ -1513,38 +1526,58 @@ def obtain_content_ranges(range_header, filesize):
         if not is_matched:
             match = reByteRangeSpecifier.search(subrange)
             if match:
-                range_start = int(match.group(2))
-
-                if range_start >= filesize:
-                    # TODO: set "Content-Range: bytes */filesize"
-                    fail(
-                        HTTP_RANGE_NOT_SATISFIABLE,
-                        f"Requested range starts behind file size ({range_start} >= {filesize})",
-                        add_headers=[("Content-Range", f"bytes */{filesize}")],
-                    )
+                range_start = _parse_range_value(match.group(2), filesize)
 
                 if match.group(3) == "":
                     # "START-"
                     range_end = filesize - 1
                 else:
                     # "START-END"
-                    range_end = int(match.group(3))
+                    range_end = _parse_range_value(match.group(3), filesize)
 
-                if range_start <= range_end and range_start < filesize:
+                # Compare the raw digit strings, since the parsed values
+                # above are capped at the file size and could hide a
+                # reversed range that lies completely behind it.
+                start_text = match.group(2).lstrip("0") or "0"
+                end_text = match.group(3).lstrip("0") or "0"
+                is_reversed = match.group(3) != "" and (
+                    len(start_text) > len(end_text)
+                    or (len(start_text) == len(end_text) and start_text > end_text)
+                )
+                if is_reversed:
+                    # A reversed range such as "500-499" is invalid. It must
+                    # not fall through to the suffix handling below, which
+                    # would reinterpret it as "the last 499 bytes".
+                    pass
+                elif range_start >= filesize:
+                    # TODO: set "Content-Range: bytes */filesize"
+                    fail(
+                        HTTP_RANGE_NOT_SATISFIABLE,
+                        f"Requested range starts behind file size ({filesize})",
+                        add_headers=[("Content-Range", f"bytes */{filesize}")],
+                    )
+                else:
                     if range_end >= filesize:
                         range_end = filesize - 1
                     list_ranges.append((range_start, range_end))
                     is_matched = True
 
         if not is_matched:
-            match = reSuffixByteRangeSpecifier.search(subrange)
-            if match:
-                range_start = filesize - int(match.group(2))
-                if range_start < 0:
-                    range_start = 0
-                range_end = filesize - 1
-                list_ranges.append((range_start, range_end))
-                is_matched = True
+            # Only a bare "-N" (optionally after the "bytes=" unit) is a
+            # suffix range. Anchoring the match prevents invalid values
+            # such as "500-499" or "abc-100" from being reinterpreted as
+            # suffix ranges.
+            suffix = subrange.strip()
+            if suffix.lower().startswith("bytes="):
+                suffix = suffix[len("bytes=") :].strip()
+            match = reSuffixByteRangeSpecifier.fullmatch(suffix)
+            if match and filesize > 0:
+                suffix_length = _parse_range_value(match.group(1), filesize)
+                if suffix_length > 0:
+                    range_start = max(0, filesize - suffix_length)
+                    range_end = filesize - 1
+                    list_ranges.append((range_start, range_end))
+                    is_matched = True
 
     # Consolidate overlapping or adjacent ranges in a single pass over the
     # sorted list (O(n log n), a nested loop would be quadratic in the number

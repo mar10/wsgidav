@@ -230,6 +230,31 @@ class HeaderParserTest(unittest.TestCase):
             212,
         )
         assert obtain_content_ranges("bytes=0-10,5-6,8-9", 1000) == ([(0, 10, 11)], 11)
+        # A reversed range is invalid and must not be reinterpreted as a
+        # suffix range ("500-499" is not "the last 499 bytes")
+        assert obtain_content_ranges("bytes=500-499", 1000) == ([], 0)
+        assert obtain_content_ranges("bytes=0-10,500-499", 1000) == (
+            [(0, 10, 11)],
+            11,
+        )
+        assert obtain_content_ranges("bytes=2000-1999,0-10", 1000) == (
+            [(0, 10, 11)],
+            11,
+        )
+        # Garbage before the dash is not a suffix range either, and a
+        # zero-length suffix does not describe a satisfiable range
+        assert obtain_content_ranges("bytes=abc-100", 1000) == ([], 0)
+        assert obtain_content_ranges("bytes=-0", 1000) == ([], 0)
+        assert obtain_content_ranges("bytes=-5", 0) == ([], 0)
+        # Absurdly long numbers must not trip int() conversion limits
+        assert obtain_content_ranges("bytes=-" + "9" * 5000, 1000) == (
+            [(0, 999, 1000)],
+            1000,
+        )
+        assert obtain_content_ranges("bytes=0-" + "9" * 5000, 1000) == (
+            [(0, 999, 1000)],
+            1000,
+        )
 
     def testHeaderParserPerformance(self):
         """Malicious headers must be parsed in linear time (no ReDoS)."""
