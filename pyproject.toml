@@ -42,7 +42,9 @@ known-first-party = ["wsgidav", "tests"]
 skip = '.git,*.pdf,*.svg,*.lock,*.css,logs'
 check-hidden = true
 # ignore-regex = ''
-# ignore-words-list = ''
+# CNA: CVE Numbering Authority (used in .github/SECURITY.md).
+# Also read by the CI action (codespell.yml), so keep the list only here.
+ignore-words-list = 'cna'
 
 
 # --- Pytest and Coverage Settings ---------------------------------------------

@@ -333,18 +333,18 @@ class HTTPAuthenticator(BaseMiddleware):
         """Remember a freshly issued nonce, evicting expired / oldest ones."""
         now = time.time()
         with self._nonce_lock:
-            nd = self._nonce_dict
+            nonces = self._nonce_dict
             # Oldest entries come first: drop expired ones and enforce the limit
-            while nd:
-                oldest = next(iter(nd))
+            while nonces:
+                oldest = next(iter(nonces))
                 if (
-                    len(nd) >= self._NONCE_MAX_COUNT
-                    or now - nd[oldest][0] > self.digest_nonce_ttl
+                    len(nonces) >= self._NONCE_MAX_COUNT
+                    or now - nonces[oldest][0] > self.digest_nonce_ttl
                 ):
-                    del nd[oldest]
+                    del nonces[oldest]
                 else:
                     break
-            nd[nonce] = (now, set())
+            nonces[nonce] = (now, set())
 
     def _consume_nonce(self, nonce, nc):
         """Validate nonce authenticity, lifetime and nonce-count (RFC 7616, 5.4).
