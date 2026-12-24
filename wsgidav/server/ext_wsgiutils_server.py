@@ -181,11 +181,9 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
     def __getattr__(self, name):
         if len(name) > 3 and name[0:3] == "do_" and name[3:] in self._SUPPORTED_METHODS:
             return self.handlerFunctionClosure(name)
-        elif name == "_headers_buffer":
-            # 2015-10-22: py3: prevent recursion/stackovervlow
-            raise AttributeError
-        self.send_error(501, "Method Not Implemented.")
-        return
+        # The base class sends '501' for unsupported methods, and probes for
+        # optional attributes using hasattr()
+        raise AttributeError(name)
 
     def runWSGIApp(self, application, script_name, path_info, query):
         # logging.info ("Running application with SCRIPT_NAME {} PATH_INFO {}".format(

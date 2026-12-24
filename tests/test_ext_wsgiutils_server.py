@@ -107,3 +107,7 @@ def test_chunked_put_is_rejected(tmp_path, request_server):
     )
     assert status == 411
     assert target.read_bytes() == b"original"
+
+
+def test_unsupported_method_is_rejected(request_server):
+    assert request_server("FOO", "/")[0] == 501
