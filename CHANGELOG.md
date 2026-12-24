@@ -42,6 +42,8 @@
   Chunked requests, which this server does not support, are answered with 411.
 - Fixed `ext-wsgiutils` server: requests failed with a `RecursionError` on
   Python 3.15.
+- Fixed `ext-wsgiutils` server: the error handler crashed with a `TypeError`, for
+  example when a client disconnected, and hid the original error.
 
 ## 4.4.1 / 2026-11-16
 

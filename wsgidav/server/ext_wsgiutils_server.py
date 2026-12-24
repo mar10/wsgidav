@@ -296,7 +296,7 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
             # 10053: Software caused connection abort
             # 10054: Connection reset by peer
             if e.args[0] in (10053, 10054):
-                _logger.info("*** Caught socket.error: %s", e, file=sys.stderr)
+                _logger.info("*** Caught socket.error: %s", e)
             else:
                 raise
 
@@ -305,27 +305,21 @@ class ExtServer(socketserver.ThreadingMixIn, BaseHTTPServer.HTTPServer):
     def handle_error(self, request, client_address):
         """Handle an error gracefully.  May be overridden.
 
-        The default is to _logger.info a traceback and continue.
+        The default is to log a traceback and continue.
 
         """
-        ei = sys.exc_info()
-        e = ei[1]
-        # Suppress stack trace when client aborts connection disgracefully:
-        # 10053: Software caused connection abort
-        # 10054: Connection reset by peer
-        if e.args[0] in (10053, 10054):
-            _logger.error(f"*** Caught socket.error: {e}")
+        e = sys.exc_info()[1]
+        # Suppress stack trace when client aborts connection disgracefully
+        if isinstance(
+            e, (BrokenPipeError, ConnectionAbortedError, ConnectionResetError)
+        ):
+            _logger.error(f"*** Caught socket.error from {client_address}: {e}")
             return
         # This is what BaseHTTPServer.HTTPServer.handle_error does, but with
-        # added thread ID and using stderr
-        _logger.error("-" * 40, file=sys.stderr)
-        _logger.error(
+        # added thread ID and using the logger
+        _logger.exception(
             f"<{threading.current_thread().ident}> Exception happened during processing of request from {client_address}"
         )
-        _logger.error(client_address, file=sys.stderr)
-        traceback.print_exc()
-        _logger.error("-" * 40, file=sys.stderr)
-        _logger.error(request, file=sys.stderr)
 
     #        BaseHTTPServer.HTTPServer.handle_error(self, request, client_address)
 

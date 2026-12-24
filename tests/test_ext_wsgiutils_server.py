@@ -1,10 +1,14 @@
 """Tests for the built-in ext-wsgiutils server."""
 
+import logging
+import socket
+import struct
 import threading
 from http.client import HTTPConnection
 
 import pytest
 
+from wsgidav.server import ext_wsgiutils_server
 from wsgidav.server.ext_wsgiutils_server import ExtServer
 from wsgidav.wsgidav_app import WsgiDAVApp
 
@@ -30,6 +34,7 @@ def request_server(tmp_path):
             conn.close()
 
     _request.port = server.server_address[1]
+    _request.server = server
     yield _request
 
     server.shutdown()
@@ -111,3 +116,61 @@ def test_chunked_put_is_rejected(tmp_path, request_server):
 
 def test_unsupported_method_is_rejected(request_server):
     assert request_server("FOO", "/")[0] == 501
+
+
+@pytest.mark.parametrize(
+    "error,with_traceback",
+    [
+        (BrokenPipeError(32, "Broken pipe"), False),
+        (ConnectionResetError(104, "Connection reset by peer"), False),
+        (ConnectionAbortedError(103, "Connection aborted"), False),
+        (ValueError("unexpected"), True),
+        (ValueError(), True),
+    ],
+)
+def test_handle_error_logs_exception(
+    monkeypatch, caplog, request_server, error, with_traceback
+):
+    """Disconnects are logged in one line, other errors with a traceback."""
+    # The 'wsgidav' logger may be configured not to propagate to caplog
+    logger = logging.getLogger("test_ext_wsgiutils_server")
+    monkeypatch.setattr(ext_wsgiutils_server, "_logger", logger)
+
+    try:
+        raise error
+    except Exception:
+        request_server.server.handle_error(None, ("127.0.0.1", 12345))
+
+    (record,) = caplog.records
+    assert "127.0.0.1" in record.getMessage()
+    assert bool(record.exc_info) == with_traceback
+
+
+def test_client_disconnect_is_handled(monkeypatch, tmp_path, request_server):
+    """A client that aborts a download must not crash the error handler."""
+    (tmp_path / "large.bin").write_bytes(b"x" * 20_000_000)
+    (tmp_path / "small.txt").write_bytes(b"content")
+    server = request_server.server
+    handle_error = server.handle_error
+    handled = threading.Event()
+    crashes = []
+
+    def _handle_error(*args):
+        try:
+            handle_error(*args)
+        except Exception as e:
+            crashes.append(e)
+        finally:
+            handled.set()
+
+    monkeypatch.setattr(server, "handle_error", _handle_error)
+
+    with socket.create_connection(server.server_address, timeout=3) as sock:
+        sock.sendall(b"GET /large.bin HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        assert sock.recv(100)
+        # Reset the connection on close, instead of shutting down gracefully
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+
+    assert handled.wait(timeout=5)
+    assert crashes == []
+    assert request_server("GET", "/small.txt") == (200, b"content")
