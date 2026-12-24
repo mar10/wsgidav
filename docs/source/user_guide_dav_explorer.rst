@@ -26,7 +26,18 @@ installed on the client machine.
 Configuration
 -------------
 
-TODO: Add configuration instructions here. |br|
+Enable DAV Explorer in the configuration file. It then replaces the default
+DirBrowser::
+
+    dav_explorer:
+        enable: true
+
+or pass ``--web-ui dav-explorer`` on the command line, which overrides the
+configuration file.
+
+Only one web interface can be active: WsgiDAV does not start if
+``dir_browser.enable`` is explicitly set to ``true`` as well.
+
 See :doc:`user_guide_configure` for more details on how to configure WsgiDAV.
 
 Using DAV Explorer

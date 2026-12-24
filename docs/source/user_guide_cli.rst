@@ -71,7 +71,7 @@ usage: wsgidav [-h] [-p PORT] [-H HOST] [-r ROOT_PATH] [--auth {anonymous,nt,pam
     --ssl-adapter {builtin,pyopenssl}
                           used by 'cheroot' server if SSL certificates are configured (default: builtin).
     --web-ui {none,dav-explorer,dir-browser}
-                          web frontend for directory browsing (default: dav-explorer).
+                          web frontend for directory browsing (default: use configuration, or dir-browser).
     -v, --verbose         increment verbosity by one (default: 3, range: 0..5)
     -q, --quiet           decrement verbosity by one
     -c CONFIG_FILE, --config CONFIG_FILE

@@ -9,7 +9,8 @@
   - Drop support for Python 3.8, 3.9
   - Remove davmount support
 - Support Python 3.10 .. 3.15
-- WsgiDavExplorer: new web frontend that replaces DirBrowser by default.
+- WsgiDavExplorer: new web frontend (beta). DirBrowser is still the default; set
+  `dav_explorer.enable: true` or pass `--web-ui dav-explorer` to use it instead.
   Honors `dav_explorer.ignore_list` and hides write controls in readonly mode.
   Row actions are available from a context menu (right-click, the row's "⋯"
   button, or Menu / Shift+F10) instead of a column of icon buttons; each row

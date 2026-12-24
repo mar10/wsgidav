@@ -552,6 +552,22 @@ def deep_update(d, u):
     return d
 
 
+def select_web_ui(config, user_config):
+    """Disable the default DirBrowser if the user enabled DAV Explorer.
+
+    Only one web interface can be active, and `dir_browser` is enabled by
+    default. An explicit `dir_browser.enable` setting is not changed.
+
+    Args:
+        config (dict): defaults, merged with `user_config` (modified in-place)
+        user_config (dict): options that were passed by the user
+    """
+    dav_explorer = user_config.get("dav_explorer") or {}
+    dir_browser = user_config.get("dir_browser") or {}
+    if dav_explorer.get("enable") and "enable" not in dir_browser:
+        config["dir_browser"] = {**(config.get("dir_browser") or {}), "enable": False}
+
+
 # ========================================================================
 # Module Import
 # ========================================================================

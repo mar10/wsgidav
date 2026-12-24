@@ -175,8 +175,9 @@ See https://github.com/mar10/wsgidav for additional information.
     parser.add_argument(
         "--web-ui",
         choices=("none", "dav-explorer", "dir-browser"),
-        default="dir-browser",
-        help="web frontend for directory browsing (default: dir-browser).",
+        # No default, so the configuration file is only overridden if passed
+        help="web frontend for directory browsing "
+        "(default: use configuration, or dir-browser).",
     )
 
     qv_group = parser.add_mutually_exclusive_group()
@@ -315,6 +316,7 @@ def _init_config():
     if config_file:
         file_opts = _read_config_file(config_file, cli_verbose)
         util.deep_update(config, file_opts)
+        util.select_web_ui(config, file_opts)
         if cli_verbose != DEFAULT_VERBOSE and "verbose" in file_opts:
             if cli_verbose >= 2:
                 print(

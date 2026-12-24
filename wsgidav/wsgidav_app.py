@@ -146,6 +146,7 @@ class WsgiDAVApp:
     def __init__(self, config):
         self.config = copy.deepcopy(DEFAULT_CONFIG)
         util.deep_update(self.config, config)
+        util.select_web_ui(self.config, config)
         config = self.config
 
         if config["logging"].get("enable") is not False:
