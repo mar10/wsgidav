@@ -250,15 +250,35 @@ Gain additional Kudos by first adding a test that fails without your changes and
 after they are applied. |br|
 New unit tests should be included in the ``tests`` directory whenever possible.
 
-Run Litmus Test Suite
----------------------
+Run Litmus and Redis Tests
+--------------------------
 
-'`litmus <http://www.webdav.org/neon/litmus/>`' is the reference test suite for
-WebDAV - although unmaintained now.
+Some tests need a `Docker <https://docs.docker.com/get-started/get-docker/>`_
+container, which they start and remove by themselves:
 
-See the docstring in
-`test_litmus.py <https://github.com/mar10/wsgidav/blob/master/tests/test_litmus.py>`
-for details.
+- `litmus <http://www.webdav.org/neon/litmus/>`_ is the reference test suite for
+  WebDAV - although unmaintained now. |br|
+  It is run anonymously, with basic authentication, and with basic authentication
+  over SSL.
+- The Redis lock storage is tested with a temporary Redis server on a free port.
+  A Redis server that is already running is not used.
+
+These tests are not part of a normal ``pytest`` or ``tox`` run. Use the ``docker``
+marker to run them (and nothing else)::
+
+    $ pytest -ra -m docker
+
+.. note::
+
+  A ``-m`` option replaces the default ``-m 'not docker'``, so for example
+  ``-m 'not benchmarks'`` includes the container tests as well.
+
+The tests are skipped if something is missing, for example if Docker is not running.
+Set the environment variable ``WSGIDAV_REQUIRE_DOCKER=1`` to let them fail instead.
+The test build on GitHub does this in a separate job.
+
+If a litmus test fails, its output is part of the test report. Use ``-rP`` to see the
+output of successful tests as well.
 
 Create a Pull Request
 ---------------------

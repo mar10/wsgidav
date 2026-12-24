@@ -7,10 +7,13 @@ import os
 import sys
 import unittest
 from tempfile import gettempdir
-from time import sleep
+from time import sleep, time
 from unittest.mock import patch
 from uuid import UUID
 
+import pytest
+
+from tests.docker_tools import DockerContainer, require_docker, skip_or_fail
 from wsgidav.dav_error import DAVError
 from wsgidav.lock_man import lock_manager, lock_storage
 
@@ -18,6 +21,8 @@ try:
     from wsgidav.lock_man.lock_storage_redis import LockStorageRedis
 except ImportError:
     LockStorageRedis = None
+
+REDIS_IMAGE = "redis:7-alpine"
 
 # ========================================================================
 # BasicTest
@@ -525,29 +530,47 @@ class ShelveTest(BasicTest):
 #             os.remove(self.path)
 
 
+# ========================================================================
+# RedisTest
+# ========================================================================
+def _wait_for_redis(port, timeout=30):
+    import redis  # type: ignore
+
+    end = time() + timeout
+    with redis.Redis(host="127.0.0.1", port=port, socket_timeout=1) as client:
+        while True:
+            try:
+                client.ping()
+                return
+            except (redis.ConnectionError, redis.TimeoutError):
+                if time() > end:
+                    raise
+            sleep(0.1)
+
+
+@pytest.fixture(scope="class")
+def redis_server(request):
+    """Run a temporary Redis container and store its port in the test class."""
+    if LockStorageRedis is None:
+        skip_or_fail("Test requires the Python package `redis`")
+    require_docker(REDIS_IMAGE)
+    # Let Docker assign a free port
+    with DockerContainer(REDIS_IMAGE, ["--publish", "127.0.0.1::6379"]) as container:
+        container.start()
+        request.cls.port = container.get_port(6379)
+        _wait_for_redis(request.cls.port)
+        yield
+
+
+@pytest.mark.docker
+@pytest.mark.usefixtures("redis_server")
 class RedisTest(BasicTest):
-    _redis_connect_failed = None
+    """Test lock_manager.LockManager() with a Redis server in a container."""
+
+    port = None  # Set by the `redis_server` fixture
 
     def setUp(self):
-        if LockStorageRedis is None:
-            raise unittest.SkipTest("Test redis installed")
-        if RedisTest._redis_connect_failed:
-            raise unittest.SkipTest("Test requires a running redis instance (again)")
-
-        try:
-            import redis  # type: ignore
-
-            # Fail fast if no server is running (default connect is slow on Windows)
-            r = redis.Redis(
-                host="127.0.0.1",
-                socket_connect_timeout=0.2,
-                socket_timeout=0.5,
-            )
-            r.ping()
-        except (redis.exceptions.ConnectionError, redis.exceptions.TimeoutError) as e:
-            RedisTest._redis_connect_failed = True
-            raise unittest.SkipTest("Test requires a running redis instance") from e
-        storage = LockStorageRedis()
+        storage = LockStorageRedis(port=self.port)
         self.lm = lock_manager.LockManager(storage)
         self.lm._verbose = 2
 
