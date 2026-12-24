@@ -32,6 +32,8 @@
   implement `support_etag()`, so they can be instantiated again.
 - Fixed `ext-wsgiutils` server: a `;` in the request path and everything after it
   was cut off, so `DELETE /notes;old.txt` deleted `notes`.
+- Fixed `ext-wsgiutils` server: `PUT` no longer hangs until the client disconnects.
+  Chunked requests, which this server does not support, are answered with 411.
 
 ## 4.4.1 / 2026-11-16
 

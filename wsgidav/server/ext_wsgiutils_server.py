@@ -64,7 +64,7 @@ import time
 import traceback
 from http import client as http_client
 from http import server as BaseHTTPServer
-from io import StringIO
+from io import BufferedReader, RawIOBase, StringIO
 from urllib.parse import urlsplit
 
 from wsgidav import util
@@ -85,6 +85,25 @@ SERVER_ERROR = """\
   </body>
 </html>
 """
+
+
+class _RequestBody(RawIOBase):
+    """Limit reads to the request body, so they don't block at its end."""
+
+    def __init__(self, stream, length):
+        self._stream = stream
+        self._remaining = length
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        size = min(len(buffer), self._remaining)
+        if size == 0:
+            return 0
+        count = self._stream.readinto(memoryview(buffer)[:size])
+        self._remaining -= count
+        return count
 
 
 class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
@@ -153,6 +172,10 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
         if not app:
             self.send_error(404, "Application not found.")
             return
+        if "Transfer-Encoding" in self.headers:
+            # Chunked bodies are not decoded, and would be stored as empty file
+            self.send_error(411)
+            return
         self.runWSGIApp(app, script_name, path_info, query)
 
     def __getattr__(self, name):
@@ -174,7 +197,6 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
         env = {
             "wsgi.version": (1, 0),
             "wsgi.url_scheme": "http",
-            "wsgi.input": self.rfile,
             "wsgi.errors": sys.stderr,
             "wsgi.multithread": 1,
             "wsgi.multiprocess": 0,
@@ -193,6 +215,9 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
         for httpHeader, httpValue in self.headers.items():
             if httpHeader.lower() not in ("content-type", "content-length"):
                 env["HTTP_{}".format(httpHeader.replace("-", "_").upper())] = httpValue
+
+        body = BufferedReader(_RequestBody(self.rfile, util.get_content_length(env)))
+        env["wsgi.input"] = body
 
         # Setup the state
         self.wsgiSentHeaders = 0
@@ -228,6 +253,10 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
             # We must write out something!
             #            self.wsgiWriteData (" ")
             self.wsgiWriteData(b"")
+
+        # Discard unread input, so it is not taken for the next request
+        while body.read(65536):
+            pass
         return
 
     def wsgiStartResponse(self, response_status, response_headers, exc_info=None):
