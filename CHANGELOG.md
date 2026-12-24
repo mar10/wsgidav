@@ -44,6 +44,9 @@
   Python 3.15.
 - Fixed `ext-wsgiutils` server: the error handler crashed with a `TypeError`, for
   example when a client disconnected, and hid the original error.
+- Fixed `pam_dc.allow_users: current` also accepted users whose name is a part of
+  the word "current" (e.g. `rent`). Now only the user who runs the server is
+  accepted.
 
 ## 4.4.1 / 2026-11-16
 

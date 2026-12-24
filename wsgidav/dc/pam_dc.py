@@ -67,11 +67,9 @@ class PAMDomainController(BaseDomainController):
         if self.allow_users == "all":
             return True
         if self.allow_users == "current":
-            if user_name == os.getlogin():
-                return True
-        if user_name in self.allow_users:
-            return True
-        return False
+            return user_name == os.getlogin()
+        # `allow_users` is a list here (see __init__)
+        return user_name in self.allow_users
 
     def basic_auth_user(self, realm, user_name, password, environ):
         # Seems that python_pam is not threadsafe (#265)
