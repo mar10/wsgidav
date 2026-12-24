@@ -41,7 +41,7 @@ DEFAULT_CONFIG = {
     },
     "honor_mtime_header": False,
     "add_header_MS_Author_Via": True,
-    "allow_propfind_infinite": True,  # False: reject 'Depth: infinity' PROPFIND (#390)
+    "allow_propfind_infinite": False,  # True: allow 'Depth: infinity' PROPFIND (#390)
     "default_charset": "utf-8",  # e.g. "utf-8"
     "hotfixes": {
         "emulate_win32_lastmod": False,  # True: support Win32LastModifiedTime

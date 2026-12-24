@@ -47,7 +47,7 @@ DEFAULT_BLOCK_SIZE = 8192
 class RequestServer:
     def __init__(self, dav_provider):
         self._davProvider = dav_provider
-        self.allow_propfind_infinite = True
+        self.allow_propfind_infinite = False
         self._verbose = 3
         self.block_size = DEFAULT_BLOCK_SIZE
         # _logger.debug("RequestServer: __init__")
@@ -94,7 +94,7 @@ class RequestServer:
             "block_size", DEFAULT_BLOCK_SIZE
         )
         self.allow_propfind_infinite = environ["wsgidav.config"].get(
-            "allow_propfind_infinite", True
+            "allow_propfind_infinite", False
         )
 
         # Convert 'infinity' and 'T'/'F' to a common case
@@ -376,15 +376,21 @@ class RequestServer:
                 ),
             )
 
-        if environ["HTTP_DEPTH"] == "infinity" and not self.allow_propfind_infinite:
+        if res is None:
+            self._fail(HTTP_NOT_FOUND, context_info=path)
+
+        # Infinite depth on a non-collection is the same as depth 0, so only
+        # reject it for collections (RFC 4918, 9.1)
+        if (
+            environ["HTTP_DEPTH"] == "infinity"
+            and res.is_collection
+            and not self.allow_propfind_infinite
+        ):
             self._fail(
                 HTTP_FORBIDDEN,
                 context_info="PROPFIND 'infinite' was disabled for security reasons.",
                 err_condition=PRECONDITION_CODE_PropfindFiniteDepth,
             )
-
-        if res is None:
-            self._fail(HTTP_NOT_FOUND, context_info=path)
 
         if environ.get("wsgidav.debug_break"):
             pass  # break point
