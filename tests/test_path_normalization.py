@@ -149,3 +149,71 @@ def test_copy_move_destination_with_reserved_characters(
     assert (tmp_path / filename).read_text() == "source"
     assert (tmp_path / "notes").read_text() == "other file"
     assert (tmp_path / "source.txt").exists() == (method == "copy")
+
+
+@pytest.mark.parametrize("method", ["COPY", "MOVE"])
+@pytest.mark.parametrize("destination", ["", "http://[bad/a", "/a%00b", "/%00"])
+def test_copy_move_rejects_malformed_destination(tmp_path, method, destination):
+    (tmp_path / "source.txt").write_text("source")
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+
+    webtest.TestApp(app).request(
+        "/source.txt",
+        headers={"Destination": destination},
+        method=method,
+        status=400,
+    )
+
+    assert [p.name for p in tmp_path.iterdir()] == ["source.txt"]
+    assert (tmp_path / "source.txt").read_text() == "source"
+
+
+@pytest.mark.parametrize("method", ["COPY", "MOVE"])
+@pytest.mark.parametrize("source", ["/share/source.txt", "/share/folder/"])
+@pytest.mark.parametrize(
+    "destination", ["/share", "/share/", "http://localhost:80/share/?query"]
+)
+def test_copy_move_to_share_root_is_forbidden(tmp_path, method, source, destination):
+    (tmp_path / "source.txt").write_text("source")
+    (tmp_path / "folder").mkdir()
+    config = {
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/share": str(tmp_path)},
+    }
+
+    webtest.TestApp(WsgiDAVApp(config)).request(
+        source, headers={"Destination": destination}, method=method, status=403
+    )
+
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["folder", "source.txt"]
+
+
+@pytest.mark.parametrize("method", ["COPY", "MOVE"])
+@pytest.mark.parametrize("destination", ["/", "http://localhost:80", "?query"])
+def test_copy_move_to_server_root_is_forbidden(tmp_path, method, destination):
+    (tmp_path / "source.txt").write_text("source")
+    config = {
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    }
+
+    webtest.TestApp(WsgiDAVApp(config)).request(
+        "/source.txt", headers={"Destination": destination}, method=method, status=403
+    )
+
+    assert (tmp_path / "source.txt").read_text() == "source"
+
+
+@pytest.mark.parametrize("method", ["GET", "PUT", "DELETE", "MKCOL", "PROPFIND"])
+def test_null_character_in_request_path_is_rejected(tmp_path, method):
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+
+    webtest.TestApp(app).request("/a%00b", method=method, status=400)
+
+    assert list(tmp_path.iterdir()) == []

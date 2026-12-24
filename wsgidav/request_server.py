@@ -914,7 +914,7 @@ class RequestServer:
 
         if src_res is None:
             self._fail(HTTP_NOT_FOUND, context_info=src_path)
-        if "HTTP_DESTINATION" not in environ:
+        if not environ.get("HTTP_DESTINATION"):
             self._fail(
                 HTTP_BAD_REQUEST, context_info="Missing required Destination header."
             )
@@ -962,9 +962,12 @@ class RequestServer:
         # Fixes litmus -> running `basic': 9. delete_fragment....... WARNING:
         # DELETE removed collection resource withRequest-URI including
         # fragment; unsafe
-        dest_scheme, dest_netloc, dest_path, _dest_query, _dest_frag = urlsplit(
-            environ["HTTP_DESTINATION"], allow_fragments=False
-        )
+        try:
+            dest_scheme, dest_netloc, dest_path, _dest_query, _dest_frag = urlsplit(
+                environ["HTTP_DESTINATION"], allow_fragments=False
+            )
+        except ValueError:  # E.g. 'http://[bad/a'
+            self._fail(HTTP_BAD_REQUEST, context_info="Invalid Destination header.")
         # Destination header may be quoted (e.g. DAV Explorer sends unquoted,
         # Windows quoted)
         dest_path = unquote(dest_path)
@@ -1031,6 +1034,11 @@ class RequestServer:
         assert dest_path.startswith("/")
 
         # dest_path is now relative to current mount/share starting with '/'
+
+        if dest_path == "/":
+            self._fail(
+                HTTP_FORBIDDEN, context_info="Cannot copy/move onto the share root."
+            )
 
         dest_res = provider.get_resource_inst(dest_path, environ)
         dest_exists = dest_res is not None

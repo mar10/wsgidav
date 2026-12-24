@@ -710,6 +710,8 @@ def pop_path(path):
 
 def normalize_path(path):
     """Return the canonical URL path used for routing and authorization."""
+    if "\0" in path:
+        raise DAVError(HTTP_BAD_REQUEST, "Path contains a null character.")
     parts = []
     for part in path.split("/"):
         if part in ("", "."):
