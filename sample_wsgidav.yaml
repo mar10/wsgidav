@@ -386,7 +386,8 @@ logging:
 # WsgiDavExplorer
 
 dav_explorer:
-    enable: true
+    #: Use DAV Explorer (beta) instead of the default DirBrowser
+    enable: false
     #: List of fnmatch patterns that will be hidden in the directory listing
     ignore_list:
         - '.DS_Store'  # macOS folder meta data

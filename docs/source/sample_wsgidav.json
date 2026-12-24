@@ -43,7 +43,7 @@
         "htdocs_path": null
     },
     "dav_explorer": {
-        "enable": true,
+        "enable": false,
         "page_trailer": "",
         "htdocs_path": null
     }
