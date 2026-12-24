@@ -36,6 +36,9 @@
   The sample `VirtualTextResource` now honors its `display_type` argument, and the
   virtual non-collection samples (`dav_provider_tools`, `virtual_dav_provider`)
   implement `support_etag()`, so they can be instantiated again.
+- Fixed [#402](https://github.com/mar10/wsgidav/issues/402): `COPY` and `MOVE` to a
+  name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
+  `notes%3F.txt` created (or replaced) `notes` (@Claniel).
 
 ## 4.4.1 / 2026-11-16
 
