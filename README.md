@@ -1,8 +1,8 @@
-# ![logo](https://raw.githubusercontent.com/mar10/wsgidav/master/docs/source/logo.png) WsgiDAV
+# ![logo](https://raw.githubusercontent.com/mar10/wsgidav/main/docs/source/logo.png) WsgiDAV
 
 [![Tests](https://github.com/mar10/wsgidav/actions/workflows/tests.yml/badge.svg)](https://github.com/mar10/wsgidav/actions/workflows/tests.yml)
 [![Latest Version](https://img.shields.io/pypi/v/wsgidav.svg)](https://pypi.python.org/pypi/WsgiDAV/)
-[![License](https://img.shields.io/pypi/l/wsgidav.svg)](https://github.com/mar10/wsgidav/blob/master/LICENSE)
+[![License](https://img.shields.io/pypi/l/wsgidav.svg)](https://github.com/mar10/wsgidav/blob/main/LICENSE)
 [![Documentation Status](https://readthedocs.org/projects/wsgidav/badge/?version=latest)](http://wsgidav.readthedocs.io/)
 [![codecov](https://codecov.io/gh/mar10/wsgidav/graph/badge.svg?token=0hNADSIxDz)](https://codecov.io/gh/mar10/wsgidav)
 [![Released with: Yabs](https://img.shields.io/badge/released%20with-yabs-yellowgreen)](https://github.com/mar10/yabs)
@@ -93,10 +93,10 @@ Main features:
 ## Status
 
 [![Latest Version](https://img.shields.io/pypi/v/wsgidav.svg)](https://pypi.python.org/pypi/WsgiDAV/)
-See the ([change log](https://github.com/mar10/wsgidav/blob/master/CHANGELOG.md)) for details.
+See the ([change log](https://github.com/mar10/wsgidav/blob/main/CHANGELOG.md)) for details.
 
 **Note:** Release 4.0 introduces some refactorings and breaking changes.<br>
-See the ([change log](https://github.com/mar10/wsgidav/blob/master/CHANGELOG.md)) for details.
+See the ([change log](https://github.com/mar10/wsgidav/blob/main/CHANGELOG.md)) for details.
 
 ## More info
 
@@ -108,7 +108,7 @@ See the ([change log](https://github.com/mar10/wsgidav/blob/master/CHANGELOG.md)
 
 Contributors:
 
-- WsgiDAV is a [refactored version](https://github.com/mar10/wsgidav/blob/master/docs/source/changelog04.md)
+- WsgiDAV is a [refactored version](https://github.com/mar10/wsgidav/blob/main/docs/source/changelog04.md)
   of [PyFileServer 0.2](https://github.com/cwho/pyfileserver),
   Copyright (c) 2005 Ho Chun Wei.<br>
   Chun gave his approval to change the license from LGPL to MIT-License for

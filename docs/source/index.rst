@@ -37,7 +37,7 @@ Main Features
 - Passes the `litmus test suite <http://www.webdav.org/neon/litmus/>`_.
 - Open architecture allows to :doc:`user_guide_custom_providers`
   (i.e. storage, locking, authentication, virtual file systems, ...).
-- WsgiDAV is a `refactored version of PyFileServer <https://github.com/mar10/wsgidav/blob/master/docs/source/changelog04.md>`_
+- WsgiDAV is a `refactored version of PyFileServer <https://github.com/mar10/wsgidav/blob/main/docs/source/changelog04.md>`_
   written by Ho Chun Wei.
 
 
@@ -122,7 +122,7 @@ WsgiDAV comes with a web interface and was tested with different clients
 
 .. |lic_badge| image:: https://img.shields.io/pypi/l/wsgidav.svg
    :alt: License
-   :target: https://github.com/mar10/wsgidav/blob/master/LICENSE
+   :target: https://github.com/mar10/wsgidav/blob/main/LICENSE
 
 .. |rtd_badge| image:: https://readthedocs.org/projects/wsgidav/badge/?version=latest
    :target: https://wsgidav.readthedocs.io/
