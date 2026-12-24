@@ -3,6 +3,12 @@
 ## 5.0.0 / Unreleased
 
 - Use ruff instead of black/isort
+- Fixed `ext-wsgiutils` server: a `;` in the request path and everything after it
+  was cut off, so `DELETE /notes;old.txt` deleted `notes`.
+- Fixed `ext-wsgiutils` server: `PUT` no longer hangs until the client disconnects.
+  Chunked requests, which this server does not support, are answered with 411.
+- Fixed `ext-wsgiutils` server: requests failed with a `RecursionError` on
+  Python 3.15.
 
 ## 4.4.2 / Unreleased
 
@@ -30,12 +36,6 @@
   The sample `VirtualTextResource` now honors its `display_type` argument, and the
   virtual non-collection samples (`dav_provider_tools`, `virtual_dav_provider`)
   implement `support_etag()`, so they can be instantiated again.
-- Fixed `ext-wsgiutils` server: a `;` in the request path and everything after it
-  was cut off, so `DELETE /notes;old.txt` deleted `notes`.
-- Fixed `ext-wsgiutils` server: `PUT` no longer hangs until the client disconnects.
-  Chunked requests, which this server does not support, are answered with 411.
-- Fixed `ext-wsgiutils` server: requests failed with a `RecursionError` on
-  Python 3.15.
 
 ## 4.4.1 / 2026-11-16
 
