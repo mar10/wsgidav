@@ -30,6 +30,8 @@
   The sample `VirtualTextResource` now honors its `display_type` argument, and the
   virtual non-collection samples (`dav_provider_tools`, `virtual_dav_provider`)
   implement `support_etag()`, so they can be instantiated again.
+- Fixed `ext-wsgiutils` server: a `;` in the request path and everything after it
+  was cut off, so `DELETE /notes;old.txt` deleted `notes`.
 
 ## 4.4.1 / 2026-11-16
 

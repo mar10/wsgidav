@@ -65,7 +65,7 @@ import traceback
 from http import client as http_client
 from http import server as BaseHTTPServer
 from io import StringIO
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 from wsgidav import util
 
@@ -121,8 +121,9 @@ class ExtHandler(BaseHTTPServer.BaseHTTPRequestHandler):
     #        BaseHTTPServer.BaseHTTPRequestHandler.log_request(self, *args)
 
     def getApp(self):
-        # We want fragments to be returned as part of <path>
-        _protocol, _host, path, _parameters, query, _fragment = urlparse(
+        # We want fragments to be returned as part of <path>.
+        # Use urlsplit(), because urlparse() would also cut off a ';' suffix.
+        _protocol, _host, path, query, _fragment = urlsplit(
             f"http://dummyhost{self.path}", allow_fragments=False
         )
         # Find any application we might have
