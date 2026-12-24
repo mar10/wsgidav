@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 import webtest
 
@@ -105,3 +107,45 @@ def test_copy_within_nested_share_succeeds(tmp_path, mount_path):
         method="COPY",
         status=502,
     )
+
+
+not_on_windows = pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows does not allow '?' in file names"
+)
+
+
+@pytest.mark.parametrize("method", ["copy", "move"])
+@pytest.mark.parametrize("prefix", ["", "http://localhost:80"])
+@pytest.mark.parametrize(
+    "destination,filename",
+    [
+        pytest.param("/notes%3F.txt", "notes?.txt", marks=not_on_windows),
+        ("/notes%3Bold.txt", "notes;old.txt"),
+        ("/notes;old.txt", "notes;old.txt"),
+        ("/notes%23old.txt", "notes#old.txt"),
+        ("/notes%25.txt", "notes%.txt"),
+        ("/notes%253F.txt", "notes%3F.txt"),
+        ("/notes.txt?query", "notes.txt"),
+    ],
+)
+def test_copy_move_destination_with_reserved_characters(
+    tmp_path, method, prefix, destination, filename
+):
+    (tmp_path / "source.txt").write_text("source")
+    (tmp_path / "notes").write_text("other file")
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+    client = webtest.TestApp(app)
+
+    client.request(
+        "/source.txt",
+        headers={"Destination": prefix + destination},
+        method=method.upper(),
+        status=201,
+    )
+
+    assert (tmp_path / filename).read_text() == "source"
+    assert (tmp_path / "notes").read_text() == "other file"
+    assert (tmp_path / "source.txt").exists() == (method == "copy")

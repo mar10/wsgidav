@@ -7,7 +7,7 @@ WSGI application that handles one single WebDAV request.
 """
 
 from contextlib import contextmanager
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlsplit
 
 from wsgidav import util, xml_tools
 from wsgidav.dav_error import (
@@ -954,22 +954,20 @@ class RequestServer:
 
         # --- Get destination path and check for cross-realm access -----------
 
-        # Destination header may be quoted (e.g. DAV Explorer sends unquoted,
-        # Windows quoted)
-        http_destination = unquote(environ["HTTP_DESTINATION"])
+        # Split the URL first and unquote the path afterwards, so a quoted '?' in
+        # a file name is not mistaken for the start of the query.
+        # Use urlsplit(), because urlparse() would also cut off a ';' suffix.
 
         # Return fragments as part of <path>
         # Fixes litmus -> running `basic': 9. delete_fragment....... WARNING:
         # DELETE removed collection resource withRequest-URI including
         # fragment; unsafe
-        (
-            dest_scheme,
-            dest_netloc,
-            dest_path,
-            _dest_params,
-            _dest_query,
-            _dest_frag,
-        ) = urlparse(http_destination, allow_fragments=False)
+        dest_scheme, dest_netloc, dest_path, _dest_query, _dest_frag = urlsplit(
+            environ["HTTP_DESTINATION"], allow_fragments=False
+        )
+        # Destination header may be quoted (e.g. DAV Explorer sends unquoted,
+        # Windows quoted)
+        dest_path = unquote(dest_path)
 
         if src_res.is_collection:
             dest_path = dest_path.rstrip("/") + "/"
