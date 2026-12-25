@@ -1,4 +1,4 @@
-# (c) 2009-2026 Martin Wendt and contributors; see WsgiDAV https://github.com/mar10/wsgidav
+# (c) 2009-2024 Martin Wendt and contributors; see WsgiDAV https://github.com/mar10/wsgidav
 # Licensed under the MIT license:
 # http://www.opensource.org/licenses/mit-license.php
 r"""
@@ -25,6 +25,7 @@ let them fail instead.
 See here for details on the Docker image: https://github.com/mar10/docker-litmus
 """
 
+import subprocess
 import tempfile
 import unittest
 
@@ -56,11 +57,21 @@ class WsgiDAVLitmusTest(unittest.TestCase):
             with WsgiDavTestServer(
                 with_auth=with_auth, with_ssl=with_ssl, port=0, share_path=share_path
             ) as server, DockerContainer(LITMUS_IMAGE, run_args) as container:
-                res = container.run(
-                    f"{scheme}://{host}:{server.port}/",
-                    *credentials,
-                    timeout=LITMUS_TIMEOUT,
-                )
+                try:
+                    res = container.run(
+                        f"{scheme}://{host}:{server.port}/",
+                        *credentials,
+                        timeout=LITMUS_TIMEOUT,
+                    )
+                except subprocess.TimeoutExpired as e:
+                    # The output so far: may be None, and is not decoded on POSIX
+                    output = e.stdout or ""
+                    if isinstance(output, bytes):
+                        output = output.decode("utf-8", errors="replace")
+                    raise self.failureException(
+                        f"litmus suite timed out after {LITMUS_TIMEOUT} seconds, "
+                        f"see output:\n{output}"
+                    ) from None
         print(res.stdout)
         self.assertEqual(
             res.returncode, 0, f"litmus suite failed, see output:\n{res.stdout}"

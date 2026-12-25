@@ -47,7 +47,7 @@
 - Fixed `pam_dc.allow_users: current` also accepted users whose name is a part of
   the word "current" (e.g. `rent`). Now only the user who runs the server is
   accepted.
-- [#401](https://github.com/mar10/wsgidav/issues/401)
+- Added [#401](https://github.com/mar10/wsgidav/issues/401)
   Run the litmus and Redis tests in Docker containers (`pytest -m docker`, and a
   separate CI job).
 
