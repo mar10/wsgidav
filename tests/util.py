@@ -12,6 +12,7 @@ Example:
 import multiprocessing
 import os
 import shutil
+import socket
 import sys
 import time
 from tempfile import gettempdir
@@ -75,17 +76,27 @@ def create_test_folder(name):
     return path
 
 
+def get_free_port():
+    """Return a TCP port on 127.0.0.1 that is currently not in use."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 # ==============================================================================
 # run_wsgidav_server
 # ==============================================================================
 
 
-def run_wsgidav_server(with_auth, with_ssl, provider=None, **kwargs):
+def run_wsgidav_server(
+    with_auth, with_ssl, provider=None, port=8080, share_path=None, **kwargs
+):
     """Start blocking WsgiDAV server (called as a separate process)."""
 
     package_path = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-    share_path = os.path.join(gettempdir(), "wsgidav-test")
+    if share_path is None:
+        share_path = os.path.join(gettempdir(), "wsgidav-test")
     if not os.path.exists(share_path):
         os.mkdir(share_path)
 
@@ -94,7 +105,7 @@ def run_wsgidav_server(with_auth, with_ssl, provider=None, **kwargs):
 
     config = {
         "host": "127.0.0.1",
-        "port": 8080,
+        "port": port,
         "provider_mapping": {"/": provider},
         # None: dc.simple_dc.SimpleDomainController(user_mapping)
         "http_authenticator": {"domain_controller": None},
@@ -170,15 +181,28 @@ def run_wsgidav_server(with_auth, with_ssl, provider=None, **kwargs):
 
 
 class WsgiDavTestServer:
-    """Run wsgidav in a separate process."""
+    """Run wsgidav in a separate process.
+
+    Pass `port=0` to use a free port (see the `port` attribute), and `share_path` to
+    use another folder than the default `<temp>/wsgidav-test`.
+    """
 
     def __init__(
-        self, config=None, with_auth=False, with_ssl=False, provider=None, profile=False
+        self,
+        config=None,
+        with_auth=False,
+        with_ssl=False,
+        provider=None,
+        profile=False,
+        port=8080,
+        share_path=None,
     ):
         self.config = config
         self.with_auth = with_auth
         self.with_ssl = with_ssl
         self.provider = provider
+        self.port = port or get_free_port()
+        self.share_path = share_path
         # self.start_delay = 2
         self.startup_event = multiprocessing.Event()
         self.startup_timeout = 5
@@ -203,6 +227,8 @@ class WsgiDavTestServer:
             "with_auth": self.with_auth,
             "with_ssl": self.with_ssl,
             "provider": self.provider,
+            "port": self.port,
+            "share_path": self.share_path,
             "startup_event": self.startup_event,
             "startup_timeout": self.startup_timeout,
         }
