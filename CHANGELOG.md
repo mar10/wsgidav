@@ -58,6 +58,7 @@
   400 for `*`.
 - Added a warning on startup if an entry in `simple_dc.user_mapping` does not match
   any share, for example because of a trailing slash or different case.
+- Changed: `simple_dc` compares passwords of basic authentication in constant time.
 
 ## 4.4.1 / 2026-11-16
 
