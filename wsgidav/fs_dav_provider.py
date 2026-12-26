@@ -137,6 +137,11 @@ class FileResource(DAVNonCollection):
                     self.get_ref_url(), destRes.get_ref_url(), self.environ
                 )
 
+    def check_copy_move(self, dest_path, *, is_move):
+        """See DAVResource.check_copy_move()"""
+        fp_dest = self.provider._loc_to_file_path(dest_path, self.environ)
+        return _check_copy_move(self._file_path, fp_dest, is_move=is_move)
+
     def support_recursive_move(self, dest_path):
         """Return True, if move_recursive() is available (see comments there)."""
         return True
@@ -147,9 +152,12 @@ class FileResource(DAVNonCollection):
             raise DAVError(HTTP_FORBIDDEN)
         fpDest = self.provider._loc_to_file_path(dest_path, self.environ)
         assert not util.is_equal_or_child_uri(self.path, dest_path)
-        assert not os.path.exists(fpDest)
         _logger.debug(f"move_recursive({self._file_path}, {fpDest})")
-        shutil.move(self._file_path, fpDest)
+        if _is_same_entry(self._file_path, fpDest):
+            os.rename(self._file_path, fpDest)  # Only change the spelling
+        else:
+            assert not os.path.exists(fpDest)
+            shutil.move(self._file_path, fpDest)
         # (Live properties are copied by copy2 or copystat)
         # Move dead properties
         if self.provider.prop_manager:
@@ -333,6 +341,11 @@ class FolderResource(DAVCollection):
                     self.get_ref_url(), destRes.get_ref_url(), self.environ
                 )
 
+    def check_copy_move(self, dest_path, *, is_move):
+        """See DAVResource.check_copy_move()"""
+        fp_dest = self.provider._loc_to_file_path(dest_path, self.environ)
+        return _check_copy_move(self._file_path, fp_dest, is_move=is_move)
+
     def support_recursive_move(self, dest_path):
         """Return True, if move_recursive() is available (see comments there)."""
         return True
@@ -343,9 +356,12 @@ class FolderResource(DAVCollection):
             raise DAVError(HTTP_FORBIDDEN)
         fpDest = self.provider._loc_to_file_path(dest_path, self.environ)
         assert not util.is_equal_or_child_uri(self.path, dest_path)
-        assert not os.path.exists(fpDest)
         _logger.debug(f"move_recursive({self._file_path}, {fpDest})")
-        shutil.move(self._file_path, fpDest)
+        if _is_same_entry(self._file_path, fpDest):
+            os.rename(self._file_path, fpDest)  # Only change the spelling
+        else:
+            assert not os.path.exists(fpDest)
+            shutil.move(self._file_path, fpDest)
         # (Live properties are copied by copy2 or copystat)
         # Move dead properties
         if self.provider.prop_manager:
@@ -369,6 +385,84 @@ class FolderResource(DAVCollection):
         if not dry_run:
             os.utime(self._file_path, (secs, secs))
         return True
+
+
+# ========================================================================
+# Helpers for COPY and MOVE
+# ========================================================================
+def _list_names(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+def _is_same_entry(path_1, path_2):
+    """Return True, if both paths address the same directory entry.
+
+    This is the case if the file system ignores case or Unicode form, or if a
+    parent folder is a symlink. Hard links are different entries.
+    """
+    folder_1, name_1 = os.path.split(path_1)
+    folder_2, name_2 = os.path.split(path_2)
+    try:
+        if not os.path.samestat(os.lstat(path_1), os.lstat(path_2)):
+            return False
+        if not os.path.samefile(folder_1, folder_2):
+            return False
+    except OSError:
+        return False
+    if name_1 == name_2:
+        return True
+    names = _list_names(folder_1)
+    return not (name_1 in names and name_2 in names)
+
+
+def _is_below(path, folder):
+    """Return True, if the directory entry `path` is located below `folder`."""
+    folder_stat = os.stat(folder)
+    parent = os.path.realpath(os.path.dirname(path))
+    while True:
+        if os.path.samestat(folder_stat, os.stat(parent)):
+            return True
+        if parent == os.path.dirname(parent):
+            return False
+        parent = os.path.dirname(parent)
+
+
+def _check_copy_move(src, dest, *, is_move):
+    """Raise HTTP_FORBIDDEN, if copying or moving src to dest would destroy src.
+
+    Compare files instead of path names, because different paths may lead to the
+    same file.
+    Return True, if dest is only another spelling of the name of src.
+    """
+    if _is_same_entry(src, dest):
+        folder, name = os.path.split(dest)
+        if is_move and name not in _list_names(folder):
+            return True
+        raise DAVError(HTTP_FORBIDDEN, "Cannot copy/move source onto itself")
+
+    # A symlink can be moved into its target folder
+    is_moved_link = is_move and os.path.islink(src)
+    if os.path.isdir(src) and not is_moved_link and _is_below(dest, src):
+        raise DAVError(HTTP_FORBIDDEN, "Cannot copy/move source below itself")
+
+    # An existing destination is deleted before
+    src_real = os.path.realpath(src)
+    if os.path.isdir(dest):
+        is_src_deleted = (
+            os.path.samefile(src, dest)
+            or _is_below(src, dest)
+            or _is_below(src_real, dest)
+        )
+    else:
+        is_src_deleted = _is_same_entry(src_real, dest)
+    if is_src_deleted:
+        raise DAVError(
+            HTTP_FORBIDDEN, "Cannot replace a destination that contains the source"
+        )
+    return False
 
 
 # ========================================================================

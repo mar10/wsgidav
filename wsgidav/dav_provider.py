@@ -1031,6 +1031,26 @@ class _DAVResource(ABC):
         """
         raise NotImplementedError
 
+    def check_copy_move(self, dest_path, *, is_move):
+        """Check if this resource can be copied or moved to dest_path.
+
+        This method is called by the COPY and MOVE handlers before anything is
+        modified. The handler has already compared the paths, so this is only
+        needed if different paths may lead to the same resource.
+
+        Raise DAVError(HTTP_FORBIDDEN), if the source would be destroyed, because
+        source and destination overlap (an existing destination is deleted first).
+
+        Return True, if dest_path is only another spelling of the name of this
+        resource, e.g. 'A.txt' and 'a.txt'. In this case the destination is not
+        deleted, and move_recursive() must be able to change the spelling.
+
+        This default implementation returns ``False``.
+
+        Implementation of this method is OPTIONAL.
+        """
+        return False
+
     def handle_copy(self, dest_path, *, depth_infinity):
         """Handle a COPY request natively.
 

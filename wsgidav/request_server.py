@@ -1077,6 +1077,10 @@ class RequestServer:
                 HTTP_FORBIDDEN, context_info="Cannot copy/move source below itself"
             )
 
+        is_respelled = src_res.check_copy_move(dest_path, is_move=is_move)
+        if is_respelled:
+            dest_exists = False  # It is the source, so we must not delete it
+
         if dest_exists and environ["HTTP_OVERWRITE"] != "T":
             self._fail(
                 HTTP_PRECONDITION_FAILED,
@@ -1159,6 +1163,8 @@ class RequestServer:
                     self._evaluate_if_headers(s, environ)
                 except Exception as e:
                     _debug_exception(e)
+                    if is_respelled:
+                        raise  # Copy and delete would destroy the source
                     has_conflicts = True
                     break
 

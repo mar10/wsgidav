@@ -59,6 +59,9 @@
 - Added a warning on startup if an entry in `simple_dc.user_mapping` does not match
   any share, for example because of a trailing slash or different case.
 - Changed: `simple_dc` compares passwords of basic authentication in constant time.
+- Fixed: `COPY` and `MOVE` deleted the source, if it overlaps the destination, e.g.
+  when renaming `a.txt` to `A.txt` on macOS or Windows, or when moving a file onto
+  its own parent folder. Changing the case works now, other cases return 403.
 
 ## 4.4.1 / 2026-11-16
 
