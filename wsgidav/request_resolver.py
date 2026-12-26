@@ -95,7 +95,7 @@ header, if present, to::
 """
 
 from wsgidav import util
-from wsgidav.dav_error import HTTP_NOT_FOUND, DAVError
+from wsgidav.dav_error import HTTP_BAD_REQUEST, HTTP_NOT_FOUND, DAVError
 from wsgidav.mw.base_mw import BaseMiddleware
 from wsgidav.request_server import RequestServer
 
@@ -211,6 +211,9 @@ class RequestResolver(BaseMiddleware):
             start_response("200 OK", headers)
             yield b""
             return
+
+        if path == "*":
+            raise DAVError(HTTP_BAD_REQUEST, "'*' is only allowed for OPTIONS.")
 
         if provider is None:
             raise DAVError(

@@ -313,9 +313,13 @@ class HTTPAuthenticator(BaseMiddleware):
         except Exception:
             auth_value = ""
 
-        auth_value = base64.decodebytes(util.to_bytes(auth_value))
-        auth_value = util.to_str(auth_value)
-        user_name, password = auth_value.split(":", 1)
+        try:
+            auth_value = base64.decodebytes(util.to_bytes(auth_value))
+            auth_value = util.to_str(auth_value)
+            user_name, password = auth_value.split(":", 1)
+        except ValueError:  # Invalid base64 or UTF-8, or missing colon
+            _logger.warning(f"Malformed basic authorization header, realm {realm!r}.")
+            return self.send_basic_auth_response(environ, start_response)
 
         if self.domain_controller.basic_auth_user(realm, user_name, password, environ):
             environ["wsgidav.auth.realm"] = realm
@@ -573,9 +577,12 @@ class HTTPAuthenticator(BaseMiddleware):
                 invalid_req_reasons.append(
                     f"Rejected by DC.digest_auth_user({realm!r}, {req_username!r})"
                 )
-            elif not hmac.compare_digest(required_digest, req_response):
+            elif not hmac.compare_digest(
+                util.to_bytes(required_digest), util.to_bytes(req_response)
+            ):
                 # Use hmac.compare_digest() for constant-time comparison to
                 # prevent timing side-channel attacks (CWE-208).
+                # (Compare bytes, because it rejects non-ASCII strings.)
                 warning_msg = f"_compute_digest_response({realm!r}, {req_username!r}, ...): digest mismatch"
                 if self.winxp_accept_root_share_login and realm != "/":
                     # _logger.warning(warning_msg + " => trying '/' realm")
@@ -591,7 +598,9 @@ class HTTPAuthenticator(BaseMiddleware):
                         req_nc,
                         environ,
                     )
-                    if root_digest and hmac.compare_digest(root_digest, req_response):
+                    if root_digest and hmac.compare_digest(
+                        util.to_bytes(root_digest), util.to_bytes(req_response)
+                    ):
                         _logger.warning(
                             f"handle_digest_auth_request: HOTFIX: accepting '/' login for {realm!r}."
                         )
@@ -668,7 +677,10 @@ class HTTPAuthenticator(BaseMiddleware):
 
         # The request target may be sent in absolute form (RFC 9112, section
         # 3.2.2), so compare the path and query components only.
-        parts = urlsplit(req_uri)
+        try:
+            parts = urlsplit(req_uri)
+        except ValueError:  # E.g. 'http://[bad/a'
+            return False
 
         # 'OPTIONS *' (asterisk-form, RFC 9112, section 3.2.4) does not address
         # a resource, and clients disagree on what to put in `uri` (curl sends

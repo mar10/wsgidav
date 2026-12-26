@@ -1621,6 +1621,9 @@ def read_timeout_value_header(timeoutvalue):
         else:
             listSR = reSecondsReader.findall(timeoutspec)
             for secs in listSR:
+                secs = secs.lstrip("0") or "0"
+                if len(secs) > len(str(MAX_FINITE_TIMEOUT_LIMIT)):
+                    return -1  # Also avoids the length limit of int()
                 timeoutsecs = int(secs)
                 if timeoutsecs > MAX_FINITE_TIMEOUT_LIMIT:
                     return -1

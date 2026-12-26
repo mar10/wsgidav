@@ -52,6 +52,10 @@
 - Added [#401](https://github.com/mar10/wsgidav/issues/401)
   Run the litmus and Redis tests in Docker containers (`pytest -m docker`, and a
   separate CI job).
+- Fixed: Malformed `Authorization` headers are now answered with 401 instead of 500,
+  and very long numbers in a `Timeout` header are accepted as infinite.
+- Fixed: `OPTIONS *` failed with an `AssertionError`. Other methods are answered with
+  400 for `*`.
 
 ## 4.4.1 / 2026-11-16
 

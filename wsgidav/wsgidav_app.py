@@ -482,8 +482,8 @@ class WsgiDAVApp:
         assert environ["SCRIPT_NAME"] in ("", "/") or not environ[
             "SCRIPT_NAME"
         ].endswith("/")
-        # PATH_INFO starts with '/'
-        assert environ["PATH_INFO"] == "" or environ["PATH_INFO"].startswith("/")
+        # PATH_INFO starts with '/' (or is '*', see RequestResolver)
+        assert environ["PATH_INFO"] in ("", "*") or environ["PATH_INFO"].startswith("/")
 
         start_time = time.time()
 
