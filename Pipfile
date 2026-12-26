@@ -16,14 +16,13 @@ python-pam = "*"  # "~=1.8"
 pywin32 = {version = "*", markers="sys_platform == 'win32'"}
 requests = "*"
 ruff = "*"
-setuptools = "*"
+setuptools = "<82"  # yabs and stressor need pkg_resources (removed in 82)
 stressor = "*"
 tox = "*"  # "~=3.13"
 twine = "*"
 WebTest = "*"  # "~=2.0"
 wheel = "*"
 # wsgidav = {editable = true, path = "."}
-safety = "*"
 yabs = "*"
 
 [packages]
