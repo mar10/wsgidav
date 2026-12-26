@@ -56,6 +56,8 @@
   and very long numbers in a `Timeout` header are accepted as infinite.
 - Fixed: `OPTIONS *` failed with an `AssertionError`. Other methods are answered with
   400 for `*`.
+- Added a warning on startup if an entry in `simple_dc.user_mapping` does not match
+  any share, for example because of a trailing slash or different case.
 
 ## 4.4.1 / 2026-11-16
 

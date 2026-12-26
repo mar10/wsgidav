@@ -85,6 +85,17 @@ class SimpleDomainController(BaseDomainController):
                 raise RuntimeError(
                     f"Invalid option: simple_dc.user_mapping[{share!r}]: must be True or non-empty dict."
                 )
+
+        # A misspelled share silently falls back to the "*" entry, which may
+        # even allow anonymous access.
+        provider_map = getattr(wsgidav_app, "provider_map", None)
+        if provider_map is not None:
+            for share in self.user_map:
+                if share != "*" and share not in provider_map:
+                    _logger.warning(
+                        f"simple_dc.user_mapping[{share!r}] does not match any share "
+                        f"and is ignored (expected one of {list(provider_map)})."
+                    )
         return
 
     def __str__(self):
