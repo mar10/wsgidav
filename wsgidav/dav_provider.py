@@ -953,6 +953,17 @@ class _DAVResource(ABC):
         """
         return None
 
+    def get_own_descendants(self, *, depth_first=False, add_self=False):
+        """Return get_descendants(), but without the members of links.
+
+        This is used to delete or move a collection. The members of a link belong
+        to its target, so they are not deleted or moved together with the link.
+
+        Implementation of this method is OPTIONAL (but required for collections,
+        if is_link() may return True).
+        """
+        return self.get_descendants(depth_first=depth_first, add_self=add_self)
+
     def handle_delete(self):
         """Handle a DELETE request natively.
 

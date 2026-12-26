@@ -298,6 +298,18 @@ class FolderResource(DAVCollection):
         fp = self.provider._loc_to_file_path(path, self.environ)
         os.mkdir(fp)
 
+    def get_own_descendants(self, *, depth_first=False, add_self=False):
+        """See DAVResource.get_own_descendants()"""
+        res = [] if depth_first or not add_self else [self]
+        if not self.is_link():
+            for child in self.get_member_list():
+                res.extend(
+                    child.get_own_descendants(depth_first=depth_first, add_self=True)
+                )
+        if depth_first and add_self:
+            res.append(self)
+        return res
+
     def delete(self):
         """Remove this resource or collection (recursive).
 
@@ -305,7 +317,10 @@ class FolderResource(DAVCollection):
         """
         if self.provider.readonly:
             raise DAVError(HTTP_FORBIDDEN)
-        shutil.rmtree(self._file_path, ignore_errors=False)
+        if self.is_link():
+            os.unlink(self._file_path)
+        else:
+            shutil.rmtree(self._file_path, ignore_errors=False)
         self.remove_all_properties(recursive=True)
         self.remove_all_locks(recursive=True)
 

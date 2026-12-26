@@ -716,9 +716,7 @@ class RequestServer:
 
         # Get a list of all resources (parents after children, so we can remove
         # them in that order)
-        reverse_child_ist = res.get_descendants(
-            depth_first=True, depth=environ["HTTP_DEPTH"], add_self=True
-        )
+        reverse_child_ist = res.get_own_descendants(depth_first=True, add_self=True)
 
         if res.is_collection and res.support_recursive_delete():
             has_conflicts = False
@@ -1116,13 +1114,21 @@ class RequestServer:
 
         # --- Cleanup destination before copy/move ----------------------------
 
-        src_list = src_res.get_descendants(add_self=True)
+        if is_move:
+            src_list = src_res.get_own_descendants(add_self=True)
+        else:
+            src_list = src_res.get_descendants(add_self=True)
 
         src_root_len = len(src_path)
         dest_root_len = len(dest_path)
 
         if dest_exists:
-            if is_move or not dest_res.is_collection or not src_res.is_collection:
+            if (
+                is_move
+                or not dest_res.is_collection
+                or not src_res.is_collection
+                or dest_res.is_link()
+            ):
                 # MOVE:
                 # If a resource exists at the destination and the Overwrite
                 # header is "T", then prior to performing the move, the server
@@ -1138,9 +1144,7 @@ class RequestServer:
                 # This is not the same as deleting the complete dest collection
                 # before copying, because that would also discard the history of
                 # existing resources.
-                reverse_dest_list = dest_res.get_descendants(
-                    depth_first=True, add_self=False
-                )
+                reverse_dest_list = dest_res.get_own_descendants(depth_first=True)
                 src_path_list = [s.path for s in src_list]
                 _logger.debug(f"check src_path_list: {src_path_list}")
                 for dres in reverse_dest_list:
@@ -1210,6 +1214,10 @@ class RequestServer:
 
                 self._evaluate_if_headers(sres, environ)
 
+                if is_move and sres.is_link():
+                    sres.move_recursive(dpath)
+                    continue
+
                 # We copy resources and their properties top-down.
                 # Collections are simply created (without members), for
                 # non-collections bytes are copied (overwriting target)
@@ -1238,8 +1246,8 @@ class RequestServer:
             reverse_src_list.reverse()
             _logger.debug(f"Delete after move, ignore_dict={ignore_dict}")
             for sres in reverse_src_list:
-                # Non-collections have already been removed in the copy loop.
-                if not sres.is_collection:
+                # Non-collections and links have already been removed in the copy loop.
+                if not sres.is_collection or sres.is_link():
                     continue
                 # Skip collections that contain errors (unmoved resources)
                 child_error = False

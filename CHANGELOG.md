@@ -62,6 +62,8 @@
 - Fixed: `COPY` and `MOVE` deleted the source, if it overlaps the destination, e.g.
   when renaming `a.txt` to `A.txt` on macOS or Windows, or when moving a file onto
   its own parent folder. Changing the case works now, other cases return 403.
+- Fixed: Deleting a symlink to a folder, or a folder that contains such a link, also
+  deleted the files in the target folder (only if `follow_symlinks` is true).
 
 ## 4.4.1 / 2026-11-16
 
