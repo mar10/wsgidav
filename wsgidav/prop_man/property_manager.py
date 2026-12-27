@@ -307,11 +307,11 @@ class ShelvePropertyManager(PropertyManager):
         try:
             was_closed = self._dict is None
             if was_closed:
-                self.open()
+                self._lazy_open()
             if len(self._dict):
                 self._dict.clear()
                 self._dict.sync()
             if was_closed:
-                self.close()
+                self._close()
         finally:
             self._lock.release()

@@ -112,5 +112,17 @@ class ShelveTest(BasicTest):
 # ========================================================================
 
 
+def test_shelve_clear_unopened(tmp_path):
+    """clear() must also work if the storage was not opened before."""
+    path = str(tmp_path / "props")
+    pm = property_manager.ShelvePropertyManager(path)
+    pm.write_property("/res", "{ns1:}foo", "bar")
+    pm._close()
+
+    pm = property_manager.ShelvePropertyManager(path)
+    pm.clear()
+    assert pm.get_properties("/res") == []
+
+
 if __name__ == "__main__":
     unittest.main()
