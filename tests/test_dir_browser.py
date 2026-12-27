@@ -64,3 +64,17 @@ class DirBrowserTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_get_folder_with_body(tmp_path):
+    """A request body is not supported, but must not cause a 500."""
+    app = webtest.TestApp(
+        WsgiDAVApp(
+            {
+                "provider_mapping": {"/": FilesystemProvider(str(tmp_path))},
+                "simple_dc": {"user_mapping": {"*": True}},
+                "logging": {"enable_loggers": []},
+            }
+        )
+    )
+    app.request("/", method="GET", body=b"abc", status=415)
