@@ -64,6 +64,11 @@
   its own parent folder. Changing the case works now, other cases return 403.
 - Fixed: Deleting a symlink to a folder, or a folder that contains such a link, also
   deleted the files in the target folder (only if `follow_symlinks` is true).
+- Fixed: XML request bodies that contain comments, processing instructions, or
+  entities could fail with 500 if `lxml` is installed. Comments and processing
+  instructions are now ignored, and document type declarations are answered
+  with 400.
+- Fixed: `LOCK` no longer keeps the lock if the request fails with 500.
 
 ## 4.4.1 / 2026-11-16
 

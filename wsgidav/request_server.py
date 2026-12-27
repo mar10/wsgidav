@@ -1432,8 +1432,12 @@ class RequestServer:
 
         # Lock succeeded
         prop_el = xml_tools.make_prop_elem()
-        # TODO: handle exceptions in get_property_value
-        lockdiscovery_el = res.get_property_value("{DAV:}lockdiscovery")
+        try:
+            lockdiscovery_el = res.get_property_value("{DAV:}lockdiscovery")
+        except Exception:
+            # The client will not receive the token, so it could not unlock
+            lock_man.release(lock["token"])
+            raise
         prop_el.append(lockdiscovery_el)
 
         respcode = "200 OK"

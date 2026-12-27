@@ -1207,9 +1207,16 @@ def parse_xml_body(environ, *, allow_empty=False):
 
     try:
         if use_lxml:
+            # Ignore comments and processing instructions, like ElementTree does
             rootEL = etree.XML(
-                requestbody, parser=etree.XMLParser(resolve_entities=False)
+                requestbody,
+                parser=etree.XMLParser(
+                    resolve_entities=False, remove_comments=True, remove_pis=True
+                ),
             )
+            if rootEL.getroottree().docinfo.internalDTD is not None:
+                # Entities are not resolved, so we could not process the elements
+                raise ValueError("Document type declarations are not supported.")
         else:
             rootEL = etree.fromstring(requestbody)
     except Exception as e:
