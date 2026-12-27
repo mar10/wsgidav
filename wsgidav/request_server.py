@@ -7,7 +7,7 @@ WSGI application that handles one single WebDAV request.
 """
 
 from contextlib import contextmanager
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from wsgidav import util, xml_tools
 from wsgidav.dav_error import (
@@ -320,6 +320,50 @@ class RequestServer:
 
         return
 
+    def _evaluate_if_headers_for_new(self, parent_res, environ):
+        """Apply HTTP headers on a request that creates a new member of `parent_res`.
+
+        Raise HTTP_PRECONDITION_FAILED if `If-Match` or `If` conditions fail. The
+        other conditional headers are always true for a resource that does not exist.
+
+        @see https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+        @see https://www.rfc-editor.org/rfc/rfc4918#section-10.4
+        """
+        util.parse_if_header_dict(environ)
+
+        # A new resource has no entity tag, so not even '*' matches
+        if "HTTP_IF_MATCH" in environ:
+            self._fail(
+                HTTP_PRECONDITION_FAILED,
+                context_info="If-Match header condition failed",
+            )
+
+        if "HTTP_IF" not in environ:
+            return
+
+        path = environ["PATH_INFO"]
+        parent_url = parent_res.get_ref_url()
+        ref_url = util.join_uri(parent_url, quote(util.get_uri_name(path)))
+        if path.endswith("/"):
+            ref_url += "/"
+
+        locktoken_list = []
+        lock_man = self._davProvider.lock_manager
+        if lock_man:
+            # Adding a member also requires the token of a parent that is locked
+            # with Depth: 0, so this token is accepted as well
+            for url in (ref_url, parent_url):
+                for lock in lock_man.get_indirect_url_lock_list(
+                    url, principal=environ["wsgidav.user_name"]
+                ):
+                    locktoken_list.append(lock["token"])
+
+        if_dict = environ["wsgidav.conditions.if"]
+        if not util.test_if_header_dict(None, if_dict, ref_url, locktoken_list, None):
+            self._fail(
+                HTTP_PRECONDITION_FAILED, context_info="'If' header condition failed."
+            )
+
     #: Local names of quota properties that are omitted by the
     #: `hotfixes.macos_omit_quota_props` option.
     _MACOS_QUOTA_PROP_NAMES = frozenset(
@@ -626,8 +670,7 @@ class RequestServer:
                 HTTP_CONFLICT, context_info="Parent must be an existing collection."
             )
 
-        # TODO: should we check If headers here?
-        #        self._evaluate_if_headers(res, environ)
+        self._evaluate_if_headers_for_new(parentRes, environ)
         # Check for write permissions on the PARENT
         self._check_write_permission(parentRes, "0", environ)
 
@@ -819,12 +862,12 @@ class RequestServer:
         elif parentRes is None or not parentRes.is_collection:
             self._fail(HTTP_CONFLICT, context_info="PUT parent must be a collection")
 
-        self._evaluate_if_headers(res, environ)
-
         if isnewfile:
+            self._evaluate_if_headers_for_new(parentRes, environ)
             self._check_write_permission(parentRes, "0", environ)
             res = parentRes.create_empty_resource(util.get_uri_name(path))
         else:
+            self._evaluate_if_headers(res, environ)
             self._check_write_permission(res, "0", environ)
 
         # Keep the resource marked as "being written" for the whole

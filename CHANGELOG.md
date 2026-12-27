@@ -80,6 +80,10 @@
   instructions are now ignored, and document type declarations are answered
   with 400.
 - Fixed: `LOCK` no longer keeps the lock if the request fails with 500.
+- Fixed [#410](https://github.com/mar10/wsgidav/issues/410)
+  `PUT` and `MKCOL` for a new resource are answered with 412, if an `If-Match` or
+  `If` condition fails. Previously the conditions were ignored and the resource was
+  created.
 - Fixed [#411](https://github.com/mar10/wsgidav/issues/411): `COPY` and `MOVE`
   failed with 502 if only one of the `Host` and `Destination` headers contained
   the default port.

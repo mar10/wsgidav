@@ -1806,7 +1806,8 @@ def test_if_header_dict(dav_res, if_dict, fullurl, locktoken_list, entity_tag):
         return True
 
     #    supportEntityTag = dav.isInfoTypeSupported(path, "etag")
-    supportEntityTag = dav_res.support_etag()
+    # `dav_res` is None for new resources: they never match an entity tag
+    supportEntityTag = dav_res is None or dav_res.support_etag()
     for listTestConds in listTest:
         matchfailed = False
 
