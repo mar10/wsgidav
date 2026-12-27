@@ -6,6 +6,8 @@
 
 ## 4.4.2 / Unreleased
 
+- Fixed [#408](https://github.com/mar10/wsgidav/issues/408)
+  Preserve dead properties on MOVE when the folder name repeats in a descendant's path.
 - Changed: Harden digest authentication against replay (follow-up to
   [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx)).
   Issued nonces are now tracked: unknown or expired nonces

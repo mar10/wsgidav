@@ -22,6 +22,7 @@ Valid options are (sample shows defaults)::
 
 """
 
+import re
 from urllib.parse import quote
 
 import pymongo
@@ -175,11 +176,11 @@ class MongoPropertyManager:
         _logger.debug(f"move_properties({srcUrl}, {destUrl}, {with_children})")
         if with_children:
             # Match URLs that are equal to <srcUrl> or begin with '<srcUrl>/'
-            matchBegin = "^" + srcUrl.rstrip("/") + "/"
+            matchBegin = "^" + re.escape(srcUrl.rstrip("/")) + "/"
             query = {"$or": [{"_url": srcUrl}, {"_url": {"$regex": matchBegin}}]}
             docList = self.collection.find(query)
             for doc in docList:
-                newDest = doc["_url"].replace(srcUrl, destUrl)
+                newDest = destUrl + doc["_url"][len(srcUrl) :]
                 _logger.debug("move property {} -> {}".format(doc["_url"], newDest))
                 doc["_url"] = newDest
                 self.collection.save(doc)
