@@ -152,6 +152,103 @@ def test_copy_move_destination_with_reserved_characters(
 
 
 @pytest.mark.parametrize("method", ["COPY", "MOVE"])
+@pytest.mark.parametrize(
+    "scheme,host,destination",
+    [
+        ("http", "example.com", "http://example.com:80/copy.txt"),
+        ("http", "example.com:80", "http://example.com/copy.txt"),
+        ("https", "example.com", "https://example.com:443/copy.txt"),
+        ("https", "example.com:443", "https://example.com/copy.txt"),
+    ],
+)
+def test_copy_move_default_port(tmp_path, method, scheme, host, destination):
+    (tmp_path / "source.txt").write_text("source")
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+    client = webtest.TestApp(app)
+
+    client.request(
+        "/source.txt",
+        headers={"Host": host, "Destination": destination},
+        method=method,
+        status=201,
+        environ={"wsgi.url_scheme": scheme},
+    )
+
+    assert (tmp_path / "copy.txt").read_text() == "source"
+    assert (tmp_path / "source.txt").exists() == (method == "COPY")
+
+
+@pytest.mark.parametrize(
+    "scheme,host,destination",
+    [
+        ("http", "example.com", "http://example.com:8080/copy.txt"),
+        ("http", "example.com:8080", "http://example.com/copy.txt"),
+        ("https", "example.com", "https://example.com:80/copy.txt"),
+        ("https", "example.com:443", "https://example.com:80/copy.txt"),
+    ],
+)
+def test_copy_move_different_port(tmp_path, scheme, host, destination):
+    (tmp_path / "source.txt").write_text("source")
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+    client = webtest.TestApp(app)
+
+    client.request(
+        "/source.txt",
+        headers={"Host": host, "Destination": destination},
+        method="COPY",
+        status=502,
+        environ={"wsgi.url_scheme": scheme},
+    )
+
+    assert not (tmp_path / "copy.txt").exists()
+
+
+@pytest.mark.parametrize(
+    "headers,destination",
+    [
+        (
+            {"Host": "example.com:443", "X-Forwarded-Proto": "https"},
+            "https://example.com/copy.txt",
+        ),
+        (
+            {"Host": "example.com:443", "X-Forwarded-Proto": "https"},
+            "https://example.com:443/copy.txt",
+        ),
+        (
+            {"Host": "localhost:8080", "X-Forwarded-Host": "example.com:80"},
+            "http://example.com:80/copy.txt",
+        ),
+        (
+            {"Host": "localhost:8080", "X-Forwarded-Host": "example.com:80"},
+            "http://example.com/copy.txt",
+        ),
+    ],
+)
+def test_copy_move_default_port_behind_proxy(tmp_path, headers, destination):
+    (tmp_path / "source.txt").write_text("source")
+    app = WsgiDAVApp({
+        "simple_dc": {"user_mapping": {"*": True}},
+        "provider_mapping": {"/": str(tmp_path)},
+    })
+    client = webtest.TestApp(app)
+
+    client.request(
+        "/source.txt",
+        headers={**headers, "Destination": destination},
+        method="COPY",
+        status=201,
+    )
+
+    assert (tmp_path / "copy.txt").read_text() == "source"
+
+
+@pytest.mark.parametrize("method", ["COPY", "MOVE"])
 @pytest.mark.parametrize("destination", ["", "http://[bad/a", "/a%00b", "/%00"])
 def test_copy_move_rejects_malformed_destination(tmp_path, method, destination):
     (tmp_path / "source.txt").write_text("source")

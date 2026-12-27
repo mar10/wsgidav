@@ -80,6 +80,9 @@
   instructions are now ignored, and document type declarations are answered
   with 400.
 - Fixed: `LOCK` no longer keeps the lock if the request fails with 500.
+- Fixed [#411](https://github.com/mar10/wsgidav/issues/411): `COPY` and `MOVE`
+  failed with 502 if only one of the `Host` and `Destination` headers contained
+  the default port.
 
 ## 4.4.1 / 2026-11-16
 
