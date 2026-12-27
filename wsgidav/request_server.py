@@ -1023,6 +1023,13 @@ class RequestServer:
         url_host = environ["HTTP_HOST"].lower()
         fwd_host = environ.get("HTTP_X_FORWARDED_HOST", "").lower()
 
+        default_port = {"http": ":80", "https": ":443"}.get(dest_scheme)
+        if default_port:
+            dest_netloc, url_host, fwd_host = (
+                host[: -len(default_port)] if host.endswith(default_port) else host
+                for host in (dest_netloc, url_host, fwd_host)
+            )
+
         if dest_scheme and dest_scheme not in (url_scheme, fwd_scheme):
             self._fail(
                 HTTP_BAD_GATEWAY,

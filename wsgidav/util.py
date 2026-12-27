@@ -1683,28 +1683,17 @@ def evaluate_http_conditionals(dav_res, last_modified, entity_tag, environ):
         if not match:
             raise DAVError(HTTP_PRECONDITION_FAILED, "If-Match header condition failed")
 
-    ifModifiedSinceFailed = False
-    if "HTTP_IF_MODIFIED_SINCE" in environ and dav_res.support_modified():
-        ifmodtime = parse_time_string(environ["HTTP_IF_MODIFIED_SINCE"])
-        if ifmodtime and ifmodtime > last_modified:
-            ifModifiedSinceFailed = True
+    is_get_or_head = environ["REQUEST_METHOD"] in ("GET", "HEAD")
 
     # If-None-Match
-    # If none of the entity tags match, then the server MAY perform the requested method as if the
-    # If-None-Match header field did not exist, but MUST also ignore any If-Modified-Since header
-    # field (s) in the request. That is, if no entity tags match, then the server MUST NOT return
-    # a 304 (Not Modified) response.
+    # If-Modified-Since MUST be ignored if the request contains If-None-Match
+    # (RFC 9110, section 13.1.3).
     ignoreIfModifiedSince = False
     if "HTTP_IF_NONE_MATCH" in environ and dav_res.support_etag():
         token_list = parse_if_match_header(environ["HTTP_IF_NONE_MATCH"])
         for token in token_list:
             if token == entity_tag or token == "*":
-                # ETag matched. If it's a GET request and we don't have an
-                # conflicting If-Modified header, we return NOT_MODIFIED
-                if (
-                    environ["REQUEST_METHOD"] in ("GET", "HEAD")
-                    and not ifModifiedSinceFailed
-                ):
+                if is_get_or_head:
                     raise DAVError(HTTP_NOT_MODIFIED, "If-None-Match header failed")
                 raise DAVError(
                     HTTP_PRECONDITION_FAILED, "If-None-Match header condition failed"
@@ -1718,8 +1707,19 @@ def evaluate_http_conditionals(dav_res, last_modified, entity_tag, environ):
                 HTTP_PRECONDITION_FAILED, "If-Unmodified-Since header condition failed"
             )
 
-    if ifModifiedSinceFailed and not ignoreIfModifiedSince:
-        raise DAVError(HTTP_NOT_MODIFIED, "If-Modified-Since header condition failed")
+    # If-Modified-Since only applies to GET and HEAD. A resource that was
+    # modified exactly at the given date was not modified after it.
+    if (
+        "HTTP_IF_MODIFIED_SINCE" in environ
+        and is_get_or_head
+        and not ignoreIfModifiedSince
+        and dav_res.support_modified()
+    ):
+        ifmodtime = parse_time_string(environ["HTTP_IF_MODIFIED_SINCE"])
+        if ifmodtime and last_modified <= ifmodtime:
+            raise DAVError(
+                HTTP_NOT_MODIFIED, "If-Modified-Since header condition failed"
+            )
 
     return
 

@@ -6,6 +6,8 @@
 
 ## 4.4.2 / Unreleased
 
+- Fixed [#408](https://github.com/mar10/wsgidav/issues/408)
+  Preserve dead properties on MOVE when the folder name repeats in a descendant's path.
 - Changed: Harden digest authentication against replay (follow-up to
   [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx)).
   Issued nonces are now tracked: unknown or expired nonces
@@ -34,6 +36,10 @@
   name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
 - Fixed: `PROPFIND` requests for `propname` returned no property names.
+- Fixed [#409](https://github.com/mar10/wsgidav/issues/409): `GET` and `HEAD`
+  return 304 if `If-Modified-Since` equals `Last-Modified`, or if `If-None-Match`
+  matches and `If-Modified-Since` is later (was 200 and 412). Other methods now
+  ignore `If-Modified-Since`.
 - Fixed directory browser: `GET` for a folder with a request body is answered with
   415 instead of 500.
 - Fixed `ShelvePropertyManager.clear()`: failed with an `AttributeError` if the
@@ -78,6 +84,9 @@
   `PUT` and `MKCOL` for a new resource are answered with 412, if an `If-Match` or
   `If` condition fails. Previously the conditions were ignored and the resource was
   created.
+- Fixed [#411](https://github.com/mar10/wsgidav/issues/411): `COPY` and `MOVE`
+  failed with 502 if only one of the `Host` and `Destination` headers contained
+  the default port.
 
 ## 4.4.1 / 2026-11-16
 

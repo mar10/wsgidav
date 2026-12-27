@@ -131,7 +131,7 @@ class CouchPropertyManager:
                 if(doc.type === 'properties' && url.indexOf('%s') === 0) {
                     emit(doc.url, { 'id': doc._id, 'url': doc.url });
                 }
-            }""" % (url + "/")
+            }""" % (url.rstrip("/") + "/")
         vr = self.db.query(map_fun, include_docs=True)
         for row in vr:
             yield row.doc
@@ -223,7 +223,7 @@ class CouchPropertyManager:
             # Match URLs that are equal to <srcUrl> or begin with '<srcUrl>/'
             docList = self._find_descendents(srcUrl)
             for doc in docList:
-                newDest = doc["url"].replace(srcUrl, destUrl)
+                newDest = destUrl + doc["url"][len(srcUrl) :]
                 _logger.debug("move property {} -> {}".format(doc["url"], newDest))
                 doc["url"] = newDest
                 self.db.save(doc)
