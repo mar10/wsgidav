@@ -135,24 +135,6 @@ To stop a connection::
     > net use W: http://192.168.0.2/dav /USER:tester secret
 
 
-WebFolders
-----------
-Microsoft's "WebFolder" client predates Windows XP's WebDAV Redirector.
-
-* TODO
-
-
-.. note::
-   Some known quirks of Microsoft's "WebFolder" client are listed below.
-
-   See also greenbytes `Web Folder Client (MSDAIPP.DLL) Versions and Issues List
-   <http://greenbytes.de/tech/webdav/webfolder-client-list.html>`_.
-
-
-* If you experience problems, you might try Microsoft's
-  `Software Update for Web Folders <http://www.microsoft.com/downloads/details.aspx?FamilyId=17C36612-632E-4C04-9382-987622ED1D64>`_
-
-
 Linux clients
 =============
 Nautilus / gvfs
