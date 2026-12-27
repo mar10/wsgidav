@@ -88,3 +88,14 @@ def test_asterisk_form(make_client):
 )
 def test_timeout_header(value, expected):
     assert util.read_timeout_value_header(value) == expected
+
+
+def test_invalid_middleware_class(tmp_path):
+    config = {
+        "provider_mapping": {"/": str(tmp_path)},
+        "simple_dc": {"user_mapping": {"*": True}},
+        "middleware_stack": [dict],
+        "logging": {"enable_loggers": []},
+    }
+    with pytest.raises(ValueError, match="Invalid middleware"):
+        WsgiDAVApp(config)

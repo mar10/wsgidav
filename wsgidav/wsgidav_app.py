@@ -253,9 +253,11 @@ class WsgiDAVApp:
                 expand = {"${application}": self.application}
                 app = dynamic_instantiate_class_from_opts(mw, expand=expand)
             elif inspect.isclass(mw):
-                # If a class is passed, assume BaseMiddleware (or compatible)
-                # TODO: remove this assert with 3.0
-                assert issubclass(mw, BaseMiddleware)
+                # If a class is passed, it must be derived from BaseMiddleware
+                if not issubclass(mw, BaseMiddleware):
+                    raise ValueError(
+                        f"Invalid middleware {mw} (not derived from BaseMiddleware)"
+                    )
                 app = mw(self, self.application, config)
             else:
                 # Otherwise assume an initialized middleware instance
