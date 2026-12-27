@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
 from wsgidav import util, xml_tools
+from wsgidav.dav_error import HTTP_BAD_REQUEST, DAVError
 
 
 @skipUnless(xml_tools.use_lxml, "Requires lxml")
@@ -27,7 +28,7 @@ class XmlEntityResolutionTest(TestCase):
 
             self.assertNotIn(secret, xml_tools.xml_to_bytes(root).decode("utf-8"))
 
-    def test_parse_xml_body_does_not_resolve_external_entities(self):
+    def test_parse_xml_body_rejects_external_entities(self):
         with TemporaryDirectory() as temp_dir:
             secret = "external entity content"
             secret_file = Path(temp_dir) / "secret.txt"
@@ -41,6 +42,7 @@ class XmlEntityResolutionTest(TestCase):
                 "wsgi.input": BytesIO(request_body),
             }
 
-            root = util.parse_xml_body(environ)
+            with self.assertRaises(DAVError) as cm:
+                util.parse_xml_body(environ)
 
-            self.assertNotIn(secret, xml_tools.xml_to_bytes(root).decode("utf-8"))
+            self.assertEqual(cm.exception.value, HTTP_BAD_REQUEST)
