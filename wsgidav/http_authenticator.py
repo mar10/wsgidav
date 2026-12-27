@@ -488,9 +488,8 @@ class HTTPAuthenticator(BaseMiddleware):
             is_invalid_req = True
             invalid_req_reasons.append("Missing 'username' in headers")
 
-        # TODO: Chun added this comments, but code was commented out:
-        # Do not do realm checking - a hotfix for WinXP using some other realm's
-        # auth details for this realm - if user/password match
+        # The realm must match. The only exception is a hotfix for WinXP, which may
+        # send the auth details of the root share ('/') for this realm.
         if "realm" in auth_header_dict:
             if auth_header_dict["realm"].upper() != realm.upper():
                 if (

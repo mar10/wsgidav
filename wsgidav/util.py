@@ -1115,7 +1115,7 @@ def make_complete_url(environ, local_uri=None):
         if environ.get("QUERY_STRING"):
             url += "?" + environ["QUERY_STRING"]
     else:
-        url += local_uri  # TODO: quote?
+        url += local_uri  # Must already be quoted by the caller
     return url
 
 
@@ -1143,8 +1143,8 @@ def parse_xml_body(environ, *, allow_empty=False):
     Return None, if no request body was sent.
     Raise HTTP_BAD_REQUEST, if something else went wrong.
 
-    TODO: this is a very relaxed interpretation: should we raise HTTP_BAD_REQUEST
-    instead, if CONTENT_LENGTH is missing, invalid, or 0?
+    Note: a body that is sent without CONTENT_LENGTH (e.g. using chunked transfer
+    encoding) is not read, but treated as empty.
 
     RFC: For compatibility with HTTP/1.0 applications, HTTP/1.1 requests containing
     a message-body MUST include a valid Content-Length header field unless the
@@ -1178,11 +1178,8 @@ def parse_xml_body(environ, *, allow_empty=False):
     clHeader = environ.get("CONTENT_LENGTH", "").strip()
     #    content_length = -1 # read all of stream
     if clHeader == "":
-        # No Content-Length given: read to end of stream
-        # TODO: etree.parse() locks, if input is invalid?
-        #        pfroot = etree.parse(environ["wsgi.input"]).getroot()
-        # requestbody = environ["wsgi.input"].read()  # TODO: read() should be
-        # called in a loop?
+        # No Content-Length given: assume an empty body (reading to the end of the
+        # stream may block)
         requestbody = ""
     else:
         try:

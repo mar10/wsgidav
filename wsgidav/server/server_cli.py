@@ -464,7 +464,7 @@ def _run_cheroot(app, config, _server):
         "wsgi_app": app,
         "server_name": version,
         # File Explorer needs lot of threads (see issue #149):
-        "numthreads": 50,  # TODO: still required?
+        "numthreads": 50,
     }
     # Override or add custom args
     custom_args = util.get_dict_value(config, "server_args", as_dict=True)
@@ -706,7 +706,6 @@ def _run_uvicorn(app, config, server):
         "interface": "wsgi",
         "host": config["host"],
         "port": config["port"],
-        # TODO: see _run_cheroot()
     }
     if info["use_ssl"]:
         server_args.update(

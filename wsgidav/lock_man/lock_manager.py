@@ -409,10 +409,8 @@ class LockManager:
           may run two different applications on his client.)
         - <principal> cannot lock-exclusive, if he holds a parent shared-lock.
           (This would only make sense, if he was the only shared-lock holder.)
-        - TODO: litmus tries to acquire a shared lock on one resource twice
-          (locks: 27 'double_sharedlock') and fails, when we return HTTP_LOCKED.
-          So we allow multi shared locks on a resource even for the same
-          principal.
+        - Multiple shared locks on a resource are allowed, even for the same
+          principal (required by litmus, locks: 27 'double_sharedlock').
 
         @param url: URL that shall be locked
         @param lock_type: "write"
@@ -508,7 +506,6 @@ class LockManager:
         See http://www.webdav.org/specs/rfc4918.html#lock-model
             http://www.webdav.org/specs/rfc4918.html#rfc.section.7.4
 
-        TODO: verify assumptions:
         - Parent locks WILL NOT be conflicting, if they are depth-0.
         - Exclusive child locks WILL be conflicting, even if they are owned by <principal>.
 

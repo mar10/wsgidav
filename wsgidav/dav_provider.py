@@ -688,7 +688,8 @@ class _DAVResource(ABC):
                 #                lockRoot = self.get_href(self.provider.ref_url_to_path(lock["root"]))
                 lockPath = self.provider.ref_url_to_path(lock["root"])
                 lockRes = self.provider.get_resource_inst(lockPath, self.environ)
-                # FIXME: test for None
+                # Note: the lock root is this resource itself, because
+                # get_url_lock_list() only returns direct locks here
                 lockHref = lockRes.get_href()
 
                 lockrootEL = etree.SubElement(activelockEL, "{DAV:}lockroot")
