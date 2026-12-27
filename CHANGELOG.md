@@ -34,6 +34,10 @@
   name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
 - Fixed: `PROPFIND` requests for `propname` returned no property names.
+- Fixed [#409](https://github.com/mar10/wsgidav/issues/409): `GET` and `HEAD`
+  return 304 if `If-Modified-Since` equals `Last-Modified`, or if `If-None-Match`
+  matches and `If-Modified-Since` is later (was 200 and 412). Other methods now
+  ignore `If-Modified-Since`.
 - Fixed directory browser: `GET` for a folder with a request body is answered with
   415 instead of 500.
 - Fixed `ShelvePropertyManager.clear()`: failed with an `AttributeError` if the
