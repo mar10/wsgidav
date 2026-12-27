@@ -76,6 +76,9 @@ Main features:
   $ docker run --rm -it -p 8080:8080 -v /tmp:/var/wsgidav-root mar10/wsgidav
   ```
 
+  See the [documentation](https://wsgidav.readthedocs.io/en/latest/installation.html#docker)
+  for using a configuration file.
+
 - WebDAV is a superset of HTTP, so WsgiDAV is also a performant, multi-threaded
   web server with SSL support.
 

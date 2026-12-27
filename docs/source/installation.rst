@@ -125,3 +125,18 @@ for example::
 
 Then open (or enter this URL in Windows File Explorer or any other WebDAV client)
 http://localhost:8080/
+
+This allows anonymous access. For anything else, for example several shares or a
+login, mount a folder that contains a :doc:`configuration file <user_guide_configure>`
+named ``wsgidav.yaml`` as ``/config``, and the folders that it refers to::
+
+    $ docker run --rm -it -p 8080:8080 -v /path/to/config:/config:ro -v /path/to/files:/files mar10/wsgidav
+
+``host`` and ``port`` of the configuration file are ignored: the server always listens
+on port 8080 inside of the container.
+The server does not start if ``/config`` is mounted, but does not contain the file.
+
+By default, the server runs as root inside of the container. Use ``--user`` to run it
+with the permissions of another user, who must have access to the mounted folders::
+
+    $ docker run --rm -it --user 1000:1000 -p 8080:8080 -v /path/to/files:/var/wsgidav-root mar10/wsgidav
