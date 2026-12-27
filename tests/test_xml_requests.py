@@ -83,3 +83,28 @@ def test_lock_is_released_if_response_fails(client):
     ):
         _request(client, "LOCK", LOCK.format(""), status=500)
     client.put("/f.txt", b"new", status=204)
+
+
+def test_propfind_propname(tmp_path):
+    """`propname` returns the names of all properties, but no values."""
+    (tmp_path / "f.txt").write_text("x")
+    app = webtest.TestApp(
+        WsgiDAVApp(
+            {
+                "provider_mapping": {"/": str(tmp_path)},
+                "simple_dc": {"user_mapping": {"*": True}},
+                "logging": {"enable_loggers": []},
+            }
+        )
+    )
+    res = app.request(
+        "/f.txt",
+        method="PROPFIND",
+        headers={"Depth": "0"},
+        body=b'<D:propfind xmlns:D="DAV:"><D:propname/></D:propfind>',
+        status=207,
+    )
+    prop = res.xml.find(".//{DAV:}prop")
+    assert prop is not None
+    assert prop.find("{DAV:}getetag") is not None
+    assert not any(el.text for el in prop)

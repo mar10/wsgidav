@@ -417,8 +417,8 @@ class RequestServer:
             #                        context_info="<include> element is only valid with 'allprop'.")
             #                for pfpnode in pfnode:
             #                    propNameList.append(pfpnode.tag)
-            elif pfnode.tag == "{DAV:}name":
-                if propFindMode:  # RFC: allprop and name are mutually exclusive
+            elif pfnode.tag == "{DAV:}propname":
+                if propFindMode:  # RFC: allprop and propname are mutually exclusive
                     self._fail(HTTP_BAD_REQUEST)
                 propFindMode = "name"
             elif pfnode.tag == "{DAV:}prop":

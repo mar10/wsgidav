@@ -33,6 +33,7 @@
 - Fixed [#402](https://github.com/mar10/wsgidav/issues/402): `COPY` and `MOVE` to a
   name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
+- Fixed: `PROPFIND` requests for `propname` returned no property names.
 - Fixed: Request paths that contain a null character (`%00`) and empty or invalid
   `Destination` headers are now answered with 400 instead of 500.
 - Fixed `COPY` and `MOVE` onto the root of a share: answered with 403 instead of 500.
