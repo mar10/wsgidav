@@ -12,6 +12,7 @@ from io import StringIO
 
 from wsgidav.util import (
     BASE_LOGGER_NAME,
+    byte_number_string,
     check_tags,
     checked_etag,
     deep_update,
@@ -399,6 +400,11 @@ class LoggerTest(unittest.TestCase):
         # init_logging() removes all other handlers
         assert rootOutput == ""
         assert baseOutput == ""
+
+
+def test_byte_number_string_partition():
+    assert byte_number_string(123456, partition=True) == "120K Bytes"
+    assert byte_number_string(123456, partition=True, base1024=False) == "123K Bytes"
 
 
 if __name__ == "__main__":

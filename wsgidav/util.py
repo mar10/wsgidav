@@ -823,7 +823,7 @@ def byte_number_string(
         else:
             while number >= 1000:
                 magnitude += 1
-                number /= 1000.0
+                number //= 1000
         # TODO: use "9 KB" instead of "9K Bytes"?
         # TODO use 'kibi' for base 1024?
         # http://en.wikipedia.org/wiki/Kibi-#IEC_standard_prefixes
