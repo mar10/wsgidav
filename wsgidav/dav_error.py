@@ -77,8 +77,6 @@ HTTP_NOT_EXTENDED = 510
 # sent as the error response code.
 # Otherwise only the numeric code itself is sent.
 # ========================================================================
-# TODO: paste.httpserver may raise exceptions, if a status code is not
-# followed by a description, so should define all of them.
 ERROR_DESCRIPTIONS = {
     HTTP_OK: "200 OK",
     HTTP_CREATED: "201 Created",
@@ -191,11 +189,6 @@ class DAVError(Exception):
 
     May contain a :class:`DAVErrorCondition`.
     """
-
-    # TODO: Ian Bicking proposed to add an additional 'comment' arg, but
-    #       couldn't we use the existing 'context_info'?
-    # @@: This should also take some message value, for a detailed error message.
-    #     This would be helpful for debugging.
 
     def __init__(
         self,

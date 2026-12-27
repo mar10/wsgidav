@@ -886,7 +886,6 @@ def fix_path(path, root, *, expand_vars=True, must_exist=True, allow_none=True):
 # ========================================================================
 def get_content_length(environ):
     """Return a positive CONTENT_LENGTH in a safe way (return 0 otherwise)."""
-    # TODO: http://www.wsgi.org/wsgi/WSGI_2.0
     try:
         return max(0, int(environ.get("CONTENT_LENGTH", 0)))
     except ValueError:
@@ -1559,7 +1558,6 @@ def obtain_content_ranges(range_header, filesize):
                     # would reinterpret it as "the last 499 bytes".
                     pass
                 elif range_start >= filesize:
-                    # TODO: set "Content-Range: bytes */filesize"
                     fail(
                         HTTP_RANGE_NOT_SATISFIABLE,
                         f"Requested range starts behind file size ({filesize})",
@@ -1688,7 +1686,6 @@ def evaluate_http_conditionals(dav_res, last_modified, entity_tag, environ):
         if not match:
             raise DAVError(HTTP_PRECONDITION_FAILED, "If-Match header condition failed")
 
-    # TODO: after the refactoring
     ifModifiedSinceFailed = False
     if "HTTP_IF_MODIFIED_SINCE" in environ and dav_res.support_modified():
         ifmodtime = parse_time_string(environ["HTTP_IF_MODIFIED_SINCE"])

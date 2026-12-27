@@ -351,7 +351,6 @@ def _init_config():
         )
 
     if config["verbose"] >= 5:
-        # TODO: remove passwords from user_mapping
         config_cleaned = util.purge_passwords(config)
         print(
             "Configuration({}):\n{}".format(

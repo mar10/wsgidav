@@ -72,7 +72,6 @@ class AppError(Exception):
 
 def object_to_etree(parent, obj, namespace=""):
     """Takes in a python object, traverses it, and adds it to an existing etree object."""
-    # TODO: Py3: this will probably brea, since str is used wrong:
     if type(obj) is int or type(obj) is float or type(obj) is str:
         # If object is a string, int, or float just add it
         obj = str(obj)
@@ -99,7 +98,6 @@ def object_to_etree(parent, obj, namespace=""):
 
     elif type(obj) is tuple and len(obj) == 2:
         # If the object is a a tuple, assume (tag_name, value)
-        # TODO: Py3: check usage of str
         ElementTree.SubElement(parent, obj[0]).text = str(obj[1])
 
     else:
@@ -497,7 +495,6 @@ class DAVClient:
             return
         if isinstance(status, (list, tuple)):
             if res.status_code not in status:
-                # TODO: Py3: check usage of str:
                 raise AppError(
                     "Bad response: {} (not one of {} for {} {})\n{}".format(
                         full_status,

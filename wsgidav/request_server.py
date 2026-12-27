@@ -359,7 +359,6 @@ class RequestServer:
 
     def do_PROPFIND(self, environ, start_response):
         """
-        TODO: does not yet support If and If HTTP Conditions
         @see http://www.webdav.org/specs/rfc4918.html#METHOD_PROPFIND
         """
         path = environ["PATH_INFO"]
@@ -817,9 +816,7 @@ class RequestServer:
             self._fail(
                 HTTP_METHOD_NOT_ALLOWED, context_info="Cannot PUT to a collection"
             )
-        elif (
-            parentRes is None or not parentRes.is_collection
-        ):  # TODO: allow parentRes==None?
+        elif parentRes is None or not parentRes.is_collection:
             self._fail(HTTP_CONFLICT, context_info="PUT parent must be a collection")
 
         self._evaluate_if_headers(res, environ)
@@ -1457,43 +1454,6 @@ class RequestServer:
         )
         return [xml]
 
-        # TODO: LOCK may also fail with HTTP_FORBIDDEN.
-        #       In this case we should return 207 Multi-Status.
-        #       http://www.webdav.org/specs/rfc4918.html#rfc.section.9.10.9
-        #       Checking this would require to call res.prevent_locking()
-        #       recursively.
-
-    #        # --- Locking FAILED: return fault response
-    #        if len(conflictList) == 1 and conflictList[0][0]["root"] == res.get_ref_url():
-    #            # If there is only one error for the root URL, send as simple error response
-    #            return util.send_status_response(environ, start_response, conflictList[0][1])
-    #
-    #        dictStatus = {}
-    #
-    #        for lock_dict, e in conflictList:
-    #            dictStatus[lock_dict["root"]] = e
-    #
-    #        if not res.get_ref_url() in dictStatus:
-    #            dictStatus[res.get_ref_url()] = DAVError(HTTP_FAILED_DEPENDENCY)
-    #
-    #        # Return multi-status fault response
-    #        multistatusEL = xml_tools.make_multistatus_el()
-    #        for nu, e in dictStatus.items():
-    #            responseEL = etree.SubElement(multistatusEL, "{DAV:}response")
-    #            etree.SubElement(responseEL, "{DAV:}href").text = nu
-    #            etree.SubElement(responseEL, "{DAV:}status").text = "HTTP/1.1 %s" %
-    #                get_http_status_string(e)
-    #            # TODO: all responses should have this(?):
-    #            if e.context_info:
-    #                etree.SubElement(multistatusEL, "{DAV:}responsedescription").text = e.context_info
-    #
-    # if responsedescription:
-    #            etree.SubElement(multistatusEL, "{DAV:}responsedescription").text = "\n".join(
-    #                responsedescription)
-    #
-    # return util.send_multi_status_response(environ, start_response,
-    # multistatusEL)
-
     def do_UNLOCK(self, environ, start_response):
         """
         @see: http://www.webdav.org/specs/rfc4918.html#METHOD_UNLOCK
@@ -1539,7 +1499,7 @@ class RequestServer:
                 HTTP_FORBIDDEN, context_info="Token was created by another user."
             )
 
-        # TODO: Is this correct?: unlock(a/b/c) will remove Lock for 'a/b'
+        # Note: this also removes the lock if its root is a parent of this URL
         lock_man.release(lock_token)
 
         return util.send_status_response(environ, start_response, HTTP_NO_CONTENT)
@@ -1802,8 +1762,3 @@ class RequestServer:
             # we still need to close the file
             fileobj.close()
         return
-
-
-#    def do_TRACE(self, environ, start_response):
-#        """ TODO: TRACE pending, but not essential."""
-#        self._fail(HTTP_NOT_IMPLEMENTED)

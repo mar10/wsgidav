@@ -206,13 +206,8 @@ class ServerTest(unittest.TestCase):
         # See https://www.python.org/dev/peps/pep-3333/#unicode-issues
         # NOTE:
         #   Only latin-1 encoded bytestrings are allowed in filenames
-        #
-        # TODO: Py3: seems that webtest.TestApp
-        #   - Py2: only supports latin-1 bytestrings?
-        #   - Py3: only supports ascii
 
         def unicode_to_url(s):
-            # TODO: Py3: Is this the correct way?
             return quote(s.encode("utf8"))
 
         # äöüß: (part of latin1)

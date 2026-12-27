@@ -650,8 +650,6 @@ class _DAVResource(ABC):
         # lock properties
         lm = self.provider.lock_manager
         if lm and name == "{DAV:}lockdiscovery":
-            # TODO: we return HTTP_NOT_FOUND if no lockmanager is present.
-            # Correct?
             activelocklist = lm.get_url_lock_list(refUrl)
             lockdiscoveryEL = etree.Element(name)
             for lock in activelocklist:
@@ -699,7 +697,6 @@ class _DAVResource(ABC):
             return lockdiscoveryEL
 
         elif lm and name == "{DAV:}supportedlock":
-            # TODO: we return HTTP_NOT_FOUND if no lockmanager is present. Correct?
             # TODO: the lockmanager should decide about it's features
             supportedlockEL = etree.Element(name)
 

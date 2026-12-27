@@ -31,18 +31,6 @@ __docformat__ = "reStructuredText"
 # _logger = util.get_module_logger(__name__)
 _logger = util.get_module_logger("wsgidav.lock_man")
 
-# TODO: comment's from Ian Bicking (2005)
-# @@: Use of shelve means this is only really useful in a threaded environment.
-#    And if you have just a single-process threaded environment, you could get
-#    nearly the same effect with a dictionary of threading.Lock() objects.  Of course,
-#    it would be better to move off shelve anyway, probably to a system with
-#    a directory of per-file locks, using the file locking primitives (which,
-#    sadly, are not quite portable).
-# @@: It would probably be easy to store the properties as pickle objects
-# in a parallel directory structure to the files you are describing.
-# Pickle is expedient, but later you could use something more readable
-# (pickles aren't particularly readable)
-
 
 # ========================================================================
 # LockStorageDict
@@ -356,7 +344,7 @@ class LockStorageShelve(LockStorageDict):
     def _flush(self):
         """Write persistent dictionary to disc."""
         _logger.debug("_flush()")
-        self._lock.acquire_write()  # TODO: read access is enough?
+        self._lock.acquire_write()
         try:
             self._dict.sync()
         finally:
@@ -364,7 +352,7 @@ class LockStorageShelve(LockStorageDict):
 
     def clear(self):
         """Delete all entries."""
-        self._lock.acquire_write()  # TODO: read access is enough?
+        self._lock.acquire_write()
         try:
             was_closed = self._dict is None
             if was_closed:

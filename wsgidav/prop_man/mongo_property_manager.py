@@ -133,7 +133,7 @@ class MongoPropertyManager:
             % (norm_url, name, dry_run, property_value)
         )
         if dry_run:
-            return  # TODO: can we check anything here?
+            return
 
         doc = self.collection.find_one({"_url": norm_url})
         if not doc:
@@ -145,7 +145,6 @@ class MongoPropertyManager:
         """ """
         _logger.debug(f"remove_property({norm_url}, {name}, dry_run={dry_run})")
         if dry_run:
-            # TODO: can we check anything here?
             return
         doc = self.collection.find_one({"_url": norm_url})
         # Specifying the removal of a property that does not exist is NOT an error.
@@ -186,7 +185,6 @@ class MongoPropertyManager:
                 self.collection.save(doc)
         else:
             # Move srcUrl only
-            # TODO: use findAndModify()?
             doc = self.collection.find_one({"_url": srcUrl})
             if doc:
                 _logger.debug("move property {} -> {}".format(doc["_url"], destUrl))

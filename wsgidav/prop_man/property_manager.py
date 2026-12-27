@@ -24,18 +24,6 @@ import shelve
 from wsgidav import util
 from wsgidav.rw_lock import ReadWriteLock
 
-# TODO: comment's from Ian Bicking (2005)
-# @@: Use of shelve means this is only really useful in a threaded environment.
-#    And if you have just a single-process threaded environment, you could get
-#    nearly the same effect with a dictionary of threading.Lock() objects.  Of course,
-#    it would be better to move off shelve anyway, probably to a system with
-#    a directory of per-file locks, using the file locking primitives (which,
-#    sadly, are not quite portable).
-# @@: It would probably be easy to store the properties as pickle objects
-# in a parallel directory structure to the files you are describing.
-# Pickle is expedient, but later you could use something more readable
-# (pickles aren't particularly readable)
-
 __docformat__ = "reStructuredText"
 
 _logger = util.get_module_logger("wsgidav.prop_man")
@@ -161,7 +149,7 @@ class PropertyManager:
             f"write_property({norm_url}, {name}, dry_run={dry_run}):\n\t{property_value}"
         )
         if dry_run:
-            return  # TODO: can we check anything here?
+            return
 
         self._lock.acquire_write()
         try:
@@ -186,7 +174,6 @@ class PropertyManager:
         """
         _logger.debug(f"remove_property({norm_url}, {name}, dry_run={dry_run})")
         if dry_run:
-            # TODO: can we check anything here?
             return
         self._lock.acquire_write()
         try:
@@ -296,7 +283,7 @@ class ShelvePropertyManager(PropertyManager):
     def _sync(self):
         """Write persistent dictionary to disc."""
         _logger.debug("_sync()")
-        self._lock.acquire_write()  # TODO: read access is enough?
+        self._lock.acquire_write()
         try:
             if self._loaded:
                 self._dict.sync()

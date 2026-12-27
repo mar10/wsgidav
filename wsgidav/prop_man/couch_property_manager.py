@@ -166,7 +166,7 @@ class CouchPropertyManager:
             % (norm_url, name, dry_run, property_value)
         )
         if dry_run:
-            return  # TODO: can we check anything here?
+            return
 
         doc = self._find(norm_url)
         if doc:
@@ -184,7 +184,6 @@ class CouchPropertyManager:
     def remove_property(self, norm_url, name, dry_run=False, environ=None):
         _logger.debug(f"remove_property({norm_url}, {name}, dry_run={dry_run})")
         if dry_run:
-            # TODO: can we check anything here?
             return
         doc = self._find(norm_url)
         # Specifying the removal of a property that does not exist is NOT an error.
@@ -230,7 +229,6 @@ class CouchPropertyManager:
                 self.db.save(doc)
         else:
             # Move srcUrl only
-            # TODO: use findAndModify()?
             doc = self._find(srcUrl)
             if doc:
                 _logger.debug("move property {} -> {}".format(doc["url"], destUrl))
