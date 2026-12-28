@@ -1166,7 +1166,9 @@ class RequestServer:
         else:
             src_list = src_res.get_descendants(add_self=True)
 
-        src_root_len = len(src_path)
+        # The URL of a collection may omit the trailing slash, but dest_path has one
+        src_root = src_path.rstrip("/") + "/" if src_res.is_collection else src_path
+        src_root_len = len(src_root)
         dest_root_len = len(dest_path)
 
         if dest_exists:
@@ -1197,7 +1199,7 @@ class RequestServer:
                 for dres in reverse_dest_list:
                     _logger.debug(f"check unmatched dest before copy: {dres}")
                     rel_url = dres.path[dest_root_len:]
-                    sp = src_path + rel_url
+                    sp = src_root + rel_url
                     if sp not in src_path_list:
                         _logger.debug(f"Remove unmatched dest before copy: {dres}")
                         dres.delete()
