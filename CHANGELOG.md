@@ -35,6 +35,8 @@
 - Fixed [#402](https://github.com/mar10/wsgidav/issues/402): `COPY` and `MOVE` to a
   name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
+- Added [#413](https://github.com/mar10/wsgidav/issues/413): `PROPFIND` requests can
+  use `<include>` together with `<allprop>` to request additional properties.
 - Fixed: `PROPFIND` requests for `propname` returned no property names.
 - Fixed [#409](https://github.com/mar10/wsgidav/issues/409): `GET` and `HEAD`
   return 304 if `If-Modified-Since` equals `Last-Modified`, or if `If-None-Match`
