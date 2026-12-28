@@ -37,6 +37,8 @@
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
 - Added [#413](https://github.com/mar10/wsgidav/issues/413): `PROPFIND` requests can
   use `<include>` together with `<allprop>` to request additional properties.
+  `<include>` without `<allprop>` is now answered with 400 (it was ignored before)
+  (@leninworld).
 - Fixed: `PROPFIND` requests for `propname` returned no property names.
 - Fixed [#409](https://github.com/mar10/wsgidav/issues/409): `GET` and `HEAD`
   return 304 if `If-Modified-Since` equals `Last-Modified`, or if `If-None-Match`
