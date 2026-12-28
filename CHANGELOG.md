@@ -87,6 +87,9 @@
 - Fixed [#411](https://github.com/mar10/wsgidav/issues/411): `COPY` and `MOVE`
   failed with 502 if only one of the `Host` and `Destination` headers contained
   the default port.
+- Fixed: `COPY` of a folder lost the dead properties of its members, if the request URL
+  had no trailing slash. Existing files in the destination were also deleted, although
+  a member's `If` condition failed.
 
 ## 4.4.1 / 2026-11-16
 
