@@ -447,6 +447,8 @@ class RequestServer:
             self._fail(HTTP_BAD_REQUEST)
 
         propNameList = []
+        includeNameList = []
+        hasInclude = False
         propFindMode = None
         for pfnode in requestEL:
             if pfnode.tag == "{DAV:}allprop":
@@ -454,13 +456,9 @@ class RequestServer:
                     # RFC: allprop and name are mutually exclusive
                     self._fail(HTTP_BAD_REQUEST)
                 propFindMode = "allprop"
-            # TODO: implement <include> option
-            #            elif pfnode.tag == "{DAV:}include":
-            #                if not propFindMode in (None, "allprop"):
-            #                    self._fail(HTTP_BAD_REQUEST,
-            #                        context_info="<include> element is only valid with 'allprop'.")
-            #                for pfpnode in pfnode:
-            #                    propNameList.append(pfpnode.tag)
+            elif pfnode.tag == "{DAV:}include":
+                hasInclude = True
+                includeNameList.extend(pfpnode.tag for pfpnode in pfnode)
             elif pfnode.tag == "{DAV:}propname":
                 if propFindMode:  # RFC: allprop and propname are mutually exclusive
                     self._fail(HTTP_BAD_REQUEST)
@@ -473,8 +471,18 @@ class RequestServer:
                 for pfpnode in pfnode:
                     propNameList.append(pfpnode.tag)
 
+        if hasInclude and propFindMode != "allprop":
+            # RFC: propfind (propname | (allprop, include?) | prop)
+            # Note: we also accept <include> before <allprop>
+            self._fail(
+                HTTP_BAD_REQUEST,
+                context_info="<include> is only valid together with <allprop>.",
+            )
+
         if propFindMode == "named":
             propNameList = self._omit_macos_quota_props(environ, propNameList)
+        elif includeNameList:
+            includeNameList = self._omit_macos_quota_props(environ, includeNameList)
 
         # --- Build list of resource URIs
 
@@ -486,7 +494,9 @@ class RequestServer:
         responsedescription = []
 
         for child in reslist:
-            if propFindMode == "allprop":
+            if propFindMode == "allprop" and includeNameList:
+                propList = child.get_properties("allprop", name_list=includeNameList)
+            elif propFindMode == "allprop":
                 propList = child.get_properties("allprop")
             elif propFindMode == "name":
                 propList = child.get_properties("name")

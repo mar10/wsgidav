@@ -590,7 +590,9 @@ class _DAVResource(ABC):
             - None: if mode == 'name'.
 
         @param mode: "allprop", "name", or "named"
-        @param name_list: list of property names in Clark Notation (required for mode 'named')
+        @param name_list: list of property names in Clark Notation (required for mode
+            'named'). For mode 'allprop', this is an optional list of names that are
+            returned in addition (used for the <include> element of PROPFIND).
 
         This default implementation basically calls self.get_property_names() to
         get the list of names, then call self.get_property_value on each of them.
@@ -598,10 +600,11 @@ class _DAVResource(ABC):
         assert mode in ("allprop", "name", "named")
 
         if mode in ("allprop", "name"):
-            # TODO: 'allprop' could have nameList, when <include> option is
-            # implemented
-            assert name_list is None
+            assert name_list is None or mode == "allprop"
+            include_list = name_list or []
             name_list = self.get_property_names(is_allprop=mode == "allprop")
+            # Don't return a property twice, if it is already part of 'allprop'
+            name_list = list(dict.fromkeys([*name_list, *include_list]))
         else:
             assert name_list is not None
 
