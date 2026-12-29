@@ -10,16 +10,12 @@ This section describes how to use the ``wsgidav`` package to implement custom
 WebDAV servers.
 
 
-.. todo::
-   This documentation is still under construction.
-
-
 The ``wsgidav`` package can be used in Python code::
 
   $ python
   >>> from wsgidav import __version__
   >>> __version__
-  '2.3.1'
+  '4.4.1'
 
 
 Run Inside a WSGI Server
