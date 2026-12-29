@@ -15,14 +15,16 @@ and :class:`~wsgidav.fs_dav_provider.FolderResource` to represent files and
 directories respectively.
 """
 
+import errno
 import os
 import shutil
 import stat
 import sys
+from contextlib import contextmanager
 from typing import List
 
 from wsgidav import util
-from wsgidav.dav_error import HTTP_FORBIDDEN, DAVError
+from wsgidav.dav_error import HTTP_FORBIDDEN, HTTP_INTERNAL_ERROR, DAVError
 from wsgidav.dav_provider import DAVCollection, DAVNonCollection, DAVProvider
 
 __docformat__ = "reStructuredText"
@@ -30,6 +32,33 @@ __docformat__ = "reStructuredText"
 _logger = util.get_module_logger(__name__)
 
 BUFFER_SIZE = 8192
+
+
+@contextmanager
+def _report_destination_error(resource, dest_path):
+    err_path = dest_path.rstrip("/") + "/" if resource.is_collection else dest_path
+    try:
+        dest_file_path = resource.provider._loc_to_file_path(
+            dest_path, resource.environ
+        )
+    except DAVError as e:
+        e.err_path = err_path
+        raise
+
+    try:
+        yield dest_file_path
+    except OSError as e:
+        # shutil may report the source filename even for a destination write error.
+        if e.filename == dest_file_path or e.errno in (
+            errno.ENOSPC,
+            getattr(errno, "EDQUOT", -1),
+            errno.EFBIG,
+            errno.EROFS,
+        ):
+            raise DAVError(
+                HTTP_INTERNAL_ERROR, src_exception=e, err_path=err_path
+            ) from e
+        raise
 
 
 # ========================================================================
@@ -116,10 +145,10 @@ class FileResource(DAVNonCollection):
         """See DAVResource.copy_move_single()"""
         if self.provider.readonly:
             raise DAVError(HTTP_FORBIDDEN)
-        fpDest = self.provider._loc_to_file_path(dest_path, self.environ)
-        assert not util.is_equal_or_child_uri(self.path, dest_path)
-        # Copy file (overwrite, if exists)
-        shutil.copy2(self._file_path, fpDest)
+        with _report_destination_error(self, dest_path) as fpDest:
+            assert not util.is_equal_or_child_uri(self.path, dest_path)
+            # Copy file (overwrite, if exists)
+            shutil.copy2(self._file_path, fpDest)
         # (Live properties are copied by copy2 or copystat)
         # Copy dead properties
         propMan = self.provider.prop_manager
@@ -328,11 +357,11 @@ class FolderResource(DAVCollection):
         """See DAVResource.copy_move_single()"""
         if self.provider.readonly:
             raise DAVError(HTTP_FORBIDDEN)
-        fpDest = self.provider._loc_to_file_path(dest_path, self.environ)
-        assert not util.is_equal_or_child_uri(self.path, dest_path)
-        # Create destination collection, if not exists
-        if not os.path.exists(fpDest):
-            os.mkdir(fpDest)
+        with _report_destination_error(self, dest_path) as fpDest:
+            assert not util.is_equal_or_child_uri(self.path, dest_path)
+            # Create destination collection, if not exists
+            if not os.path.exists(fpDest):
+                os.mkdir(fpDest)
         try:
             # may raise: [Error 5] Permission denied:
             # u'C:\\temp\\litmus\\ccdest'

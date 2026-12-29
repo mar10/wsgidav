@@ -950,13 +950,11 @@ class RequestServer:
 
         def _debug_exception(e):
             """Log internal exceptions with stacktrace that otherwise would be hidden."""
-            if isinstance(e, DAVError):
-                if self._verbose >= 5:
-                    _logger.exception("_debug_exception")
-            else:
-                if self._verbose >= 3:
-                    _logger.exception("_debug_exception")
-            return
+            min_verbose = (
+                5 if isinstance(e, DAVError) and e.src_exception is None else 3
+            )
+            if self._verbose >= min_verbose:
+                _logger.exception("_debug_exception")
 
         # --- Check source ----------------------------------------------------
 
@@ -1293,11 +1291,13 @@ class RequestServer:
             except Exception as e:
                 _debug_exception(e)
                 ignore_dict[sres.path] = True
-                # TODO: the error-href should be 'most appropriate of the source
-                # and destination URLs'. So maybe this should be the destination
-                # href sometimes.
-                # http://www.webdav.org/specs/rfc4918.html#rfc.section.9.8.5
-                error_list.append((sres.get_href(), as_DAVError(e)))
+                error = as_DAVError(e)
+                # RFC 4918 section 9.8.5: report the URL the member error concerns.
+                if error.err_path is not None and sres is not src_res:
+                    href = provider.get_href(error.err_path)
+                else:
+                    href = sres.get_href()
+                error_list.append((href, error))
 
         # MOVE: Remove source tree (bottom-up)
         if is_move:
@@ -1325,7 +1325,8 @@ class RequestServer:
                     sres.delete()
                 except Exception as e:
                     _debug_exception(e)
-                    error_list.append((src_res.get_href(), as_DAVError(e)))
+                    ignore_dict[sres.path] = True
+                    error_list.append((sres.get_href(), as_DAVError(e)))
 
             _logger.debug(f"ErrorList: {error_list}")
 
