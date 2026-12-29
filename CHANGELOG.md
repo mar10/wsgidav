@@ -94,6 +94,10 @@
 - Fixed: `COPY` of a folder lost the dead properties of its members, if the request URL
   had no trailing slash. Existing files in the destination were also deleted, although
   a member's `If` condition failed.
+- Changed [#415](https://github.com/mar10/wsgidav/issues/415): If `COPY`, or a `MOVE`
+  that is done member by member, cannot write a member of a collection, the file
+  system provider reports its destination URL. If such a `MOVE` cannot delete a
+  sub-collection, it reports the URL of that collection and keeps the parents.
 
 ## 4.4.1 / 2026-11-16
 
