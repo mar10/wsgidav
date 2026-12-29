@@ -315,9 +315,15 @@ class LockStorageDict:
                 __appendLocks(tokList)
 
             if include_children:
-                for u, ltoks in self._dict.items():
-                    if util.is_child_uri(key, u):
-                        __appendLocks(ltoks)
+                # __appendLocks() may purge expired locks, i.e. remove entries
+                # from self._dict, so we must not call it while iterating.
+                child_tok_lists = [
+                    ltoks
+                    for u, ltoks in self._dict.items()
+                    if util.is_child_uri(key, u)
+                ]
+                for ltoks in child_tok_lists:
+                    __appendLocks(ltoks)
 
             return lockList
         finally:
