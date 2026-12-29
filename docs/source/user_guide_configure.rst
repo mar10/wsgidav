@@ -303,6 +303,24 @@ is also available::
         kwargs:
             storage_path: /path/to/wsgidav_locks.shelve
 
+By default, a lock can only be removed by the user who created it. If a client
+crashed or a user is not available, others have to wait until the lock expires.
+Use the ``force_unlock_role`` option to let users with a dedicated role remove the
+locks of other users::
+
+    force_unlock_role: "admin"
+
+- The value is the name of one role. It must match exactly (case-sensitive).
+- The role must be assigned by the domain controller, see the ``roles`` option of
+  the `SimpleDomainController`_ below. The other built-in domain controllers do not
+  assign roles.
+- Roles are assigned per share, so a lock on a folder of another share cannot be
+  removed. Anonymous users can never remove locks of other users.
+- The ``UNLOCK`` request must still pass the token in the ``Lock-Token`` header (but
+  not in an ``If`` header). Clients can request it with the ``lockdiscovery`` property
+  of the locked resource.
+- The removal of another user's lock is logged with level INFO.
+
 
 Domain Controller
 -----------------
@@ -338,8 +356,9 @@ Example YAML configuration::
             "/pub": true
 
 An optional `roles` list will be passed in `environ["wsgidav.auth.roles"]` to
-downstream middleware. This is currently not used by the provided middleware,
-but may be handy for custom handlers::
+downstream middleware. WsgiDAV itself only uses it for the ``force_unlock_role``
+option (see `Lock Manager and Storage`_), but it may also be handy for custom
+handlers::
 
     simple_dc:
         user_mapping:

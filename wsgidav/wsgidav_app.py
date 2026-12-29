@@ -182,6 +182,12 @@ class WsgiDAVApp:
                 raise ValueError(f"Invalid lock_storage: {lock_storage!r}")
             self.lock_manager = LockManager(lock_storage)
 
+        force_unlock_role = config.get("force_unlock_role")
+        if force_unlock_role and (
+            not util.is_str(force_unlock_role) or not force_unlock_role.strip()
+        ):
+            raise ValueError("force_unlock_role must be a role name (or omitted)")
+
         prop_manager = config.get("property_manager")
         if prop_manager is True:
             prop_manager = PropertyManager()
