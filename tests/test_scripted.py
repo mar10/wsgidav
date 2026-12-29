@@ -328,7 +328,7 @@ class ServerTest(unittest.TestCase):
         client.check_response()
 
         client.propfind(
-            "/", properties="allprop", namespace="DAV:", depth=None, headers=None
+            "/", properties="allprop", namespace="DAV:", depth="1", headers=None
         )
         client.check_response()
 
