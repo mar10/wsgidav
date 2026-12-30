@@ -141,6 +141,9 @@ mount_path: null
 #:     <share_path>: { 'class': <class_path>, args: [<arg>, ...], kwargs: {<arg>: <val>, ...} }
 
 provider_mapping:
+    # Entries with 'root' or 'class' can override 'lock_storage' and 'property_manager'.
+    # Omit either key to inherit the global manager, or set it to null or false to disable it.
+    # Each shelve storage instance needs its own file.
     '/': '/path/to/share1'
     '/pub':
         root: '/path/to/share2'

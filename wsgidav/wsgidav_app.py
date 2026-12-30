@@ -133,6 +133,31 @@ def _check_config(config):
     return True
 
 
+def _make_lock_manager(lock_storage, *, expand, existing=()):
+    if lock_storage is True:
+        lock_storage = LockStorageDict()
+    elif isinstance(lock_storage, (str, dict)):
+        lock_storage = dynamic_instantiate_class_from_opts(lock_storage, expand=expand)
+
+    if not lock_storage:
+        return None
+    if not hasattr(lock_storage, "refresh"):
+        raise ValueError(f"Invalid lock_storage: {lock_storage!r}")
+    # A storage instance must only be opened once
+    for lock_manager in existing:
+        if lock_manager and lock_manager.storage is lock_storage:
+            return lock_manager
+    return LockManager(lock_storage)
+
+
+def _make_prop_manager(prop_manager, *, expand):
+    if prop_manager is True:
+        prop_manager = PropertyManager()
+    elif isinstance(prop_manager, (str, dict)):
+        prop_manager = dynamic_instantiate_class_from_opts(prop_manager, expand=expand)
+    return prop_manager or None
+
+
 #: Minimal Python version that is supported by WsgiDAV
 MIN_PYTHON_VERSION_INFO = (3, 9)
 
@@ -165,36 +190,12 @@ class WsgiDAVApp:
             raise ValueError("re_encode_path_info must be bool (or omitted)")
         self.unquote_path_info = hotfixes.get("unquote_path_info", False)
 
-        lock_storage = config.get("lock_storage")
-
-        if lock_storage is True:
-            lock_storage = LockStorageDict()
-        elif isinstance(lock_storage, (str, dict)):
-            lock_storage = dynamic_instantiate_class_from_opts(
-                lock_storage, expand=expand
-            )
-
-        if not lock_storage:
-            # Normalize False, 0 to None
-            self.lock_manager = None
-        else:
-            if not hasattr(lock_storage, "refresh"):
-                raise ValueError(f"Invalid lock_storage: {lock_storage!r}")
-            self.lock_manager = LockManager(lock_storage)
-
-        prop_manager = config.get("property_manager")
-        if prop_manager is True:
-            prop_manager = PropertyManager()
-        elif isinstance(prop_manager, (str, dict)):
-            prop_manager = dynamic_instantiate_class_from_opts(
-                prop_manager, expand=expand
-            )
-
-        if not prop_manager:
-            # Normalize False, 0 to None
-            self.prop_manager = None
-        else:
-            self.prop_manager = prop_manager
+        self.lock_manager = _make_lock_manager(
+            config.get("lock_storage"), expand=expand
+        )
+        self.prop_manager = _make_prop_manager(
+            config.get("property_manager"), expand=expand
+        )
 
         # If mount path is configured, it must start with "/" (but no trailing slash)
         mount_path = config.get("mount_path")
@@ -338,6 +339,8 @@ class WsgiDAVApp:
         assert share not in self.provider_map
 
         fs_opts = self.config.get("fs_dav_provider") or {}
+        expand = {"${application}": self}
+        manager_opts = {}
 
         if type(provider) is str:
             # Syntax:
@@ -348,10 +351,14 @@ class WsgiDAVApp:
             provider = FilesystemProvider(provider, readonly=readonly, fs_opts=fs_opts)
 
         elif type(provider) is dict:
+            provider = provider.copy()
+            for key in ("lock_storage", "property_manager"):
+                if key in provider:
+                    manager_opts[key] = provider.pop(key)
+
             if "class" in provider:
                 # Syntax:
                 #   <share_path>: {"class": <class_path>, "args": <pos_args>, "kwargs": <named_args>}
-                expand = {"${application}": self}
                 provider = dynamic_instantiate_class_from_opts(provider, expand=expand)
             elif "root" in provider:
                 # Syntax:
@@ -380,10 +387,24 @@ class WsgiDAVApp:
         if self.mount_path:
             provider.set_mount_path(self.mount_path)
 
-        # TODO: someday we may want to configure different lock/prop
-        # managers per provider
-        provider.set_lock_manager(self.lock_manager)
-        provider.set_prop_manager(self.prop_manager)
+        # Use the global managers, unless the share has its own options
+        lock_manager = self.lock_manager
+        if "lock_storage" in manager_opts:
+            lock_manager = _make_lock_manager(
+                manager_opts["lock_storage"],
+                expand=expand,
+                existing=[
+                    self.lock_manager,
+                    *(p.lock_manager for p in self.provider_map.values()),
+                ],
+            )
+        prop_manager = self.prop_manager
+        if "property_manager" in manager_opts:
+            prop_manager = _make_prop_manager(
+                manager_opts["property_manager"], expand=expand
+            )
+        provider.set_lock_manager(lock_manager)
+        provider.set_prop_manager(prop_manager)
 
         self.provider_map[share] = provider
         # self.provider_map[share] = {"provider": provider, "allow_anonymous": False}

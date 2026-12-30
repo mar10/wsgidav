@@ -6,6 +6,8 @@
 
 ## 4.4.2 / Unreleased
 
+- Added [#416](https://github.com/mar10/wsgidav/issues/416)
+  Configure lock storage and dead property storage per share.
 - Fixed [#408](https://github.com/mar10/wsgidav/issues/408)
   Preserve dead properties on MOVE when the folder name repeats in a descendant's path.
 - Changed: Harden digest authentication against replay (follow-up to
