@@ -205,6 +205,7 @@ simple_dc:
             'user1':
                 password: 'abc123'
                 # Optional: passed to downstream middleware as environ["wsgidav.auth.roles"]
+                # (see also `force_unlock_role`)
                 roles: ['editor']
             'user2':
                 password: 'def456'
@@ -314,6 +315,13 @@ mutable_live_props:
 # Check the documentation on how to develop custom lock storage.
 
 lock_storage: true
+
+#: Name of a role that may remove locks of other users (default: null, i.e. only
+#: the user who created a lock can remove it).
+#: The role must be assigned by the domain controller, e.g. using the
+#: `simple_dc.user_mapping` option. Anonymous users can never do this.
+force_unlock_role: null
+# force_unlock_role: 'admin'
 
 
 # ==============================================================================

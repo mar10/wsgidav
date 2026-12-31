@@ -32,6 +32,7 @@ from wsgidav.dav_error import (
     as_DAVError,
     get_http_status_string,
 )
+from wsgidav.lock_man.lock_manager import lock_string
 from wsgidav.util import checked_etag, etree
 
 __docformat__ = "reStructuredText"
@@ -1517,6 +1518,32 @@ class RequestServer:
         )
         return [xml]
 
+    def _may_force_unlock(self, environ, lock):
+        """Return True if the user may remove a lock that another user created.
+
+        This requires the `force_unlock_role` option, and that the domain
+        controller assigned exactly this role to the authenticated user.
+        """
+        role = environ["wsgidav.config"].get("force_unlock_role")
+        if not role or not util.is_str(role):
+            return False  # Disabled (default) or invalid
+
+        if not environ.get("wsgidav.auth.user_name"):
+            return False  # Never allow this for anonymous users
+
+        user_roles = environ.get("wsgidav.auth.roles")
+        if util.is_str(user_roles):
+            user_roles = (user_roles,)  # Prevent substring matches
+        elif not isinstance(user_roles, (list, tuple, set, frozenset)):
+            return False
+        if role not in user_roles:
+            return False
+
+        # Roles are assigned per share, but the lock root may be a parent folder
+        # that belongs to another share (e.g. '/' if this share is '/pub').
+        share_url = quote(self._davProvider.share_path) or "/"
+        return bool(lock and util.is_equal_or_child_uri(share_url, lock["root"]))
+
     def do_UNLOCK(self, environ, start_response):
         """
         @see: http://www.webdav.org/specs/rfc4918.html#METHOD_UNLOCK
@@ -1553,17 +1580,22 @@ class RequestServer:
                 err_condition=PRECONDITION_CODE_LockTokenMismatch,
             )
 
-        if not lock_man.is_token_locked_by_user(
-            lock_token, environ["wsgidav.user_name"]
-        ):
-            # TODO: there must be a way to allow this for admins.
-            #       Maybe test for "remove_locks" in environ["wsgidav.roles"]
-            self._fail(
-                HTTP_FORBIDDEN, context_info="Token was created by another user."
-            )
+        user_name = environ["wsgidav.user_name"]
+        forced_lock = None
+        if not lock_man.is_token_locked_by_user(lock_token, user_name):
+            forced_lock = lock_man.get_lock(lock_token)
+            if not self._may_force_unlock(environ, forced_lock):
+                self._fail(
+                    HTTP_FORBIDDEN, context_info="Token was created by another user."
+                )
 
         # Note: this also removes the lock if its root is a parent of this URL
         lock_man.release(lock_token)
+
+        if forced_lock:
+            _logger.info(
+                f"User {user_name!r} removed a lock of another user: {lock_string(forced_lock)}"
+            )
 
         return util.send_status_response(environ, start_response, HTTP_NO_CONTENT)
 

@@ -98,6 +98,9 @@
   that is done member by member, cannot write a member of a collection, the file
   system provider reports its destination URL. If such a `MOVE` cannot delete a
   sub-collection, it reports the URL of that collection and keeps the parents.
+- Added [#414](https://github.com/mar10/wsgidav/issues/414)
+  New option `force_unlock_role` (default: null). Set to the name of a role to allow
+  users with this role to `UNLOCK` resources that were locked by other users.
 
 ## 4.4.1 / 2026-11-16
 

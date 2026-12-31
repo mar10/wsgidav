@@ -57,6 +57,8 @@ DEFAULT_CONFIG = {
     "property_manager": None,  # True: use property_manager.PropertyManager
     "mutable_live_props": [],
     "lock_storage": True,  # True: use LockManager(lock_storage.LockStorageDict)
+    # Name of a role that may UNLOCK resources that were locked by other users (#414)
+    "force_unlock_role": None,  # None: only the user who created a lock can remove it
     "middleware_stack": [
         # WsgiDavDebugFilter,
         Cors,
