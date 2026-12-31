@@ -4,9 +4,8 @@
 """Unit test for property_manager.py"""
 
 import os
-import sys
 import unittest
-from tempfile import gettempdir
+from tempfile import TemporaryDirectory
 
 from wsgidav.prop_man import property_manager
 
@@ -81,6 +80,18 @@ class BasicTest(unittest.TestCase):
         pm.write_property(url, "foo", "my name is joe")
         assert pm.get_property(url, "foo") == "my name is joe"
 
+    def testMoveRepeatedFolderName(self):
+        pm = self.pm
+        pm.write_property("/a/b/a/c", "foo", "child")
+        pm.write_property("/ab/c", "foo", "sibling")
+
+        pm.move_properties("/a/", "/z/", with_children=True)
+
+        assert pm.get_property("/z/b/a/c", "foo") == "child"
+        assert pm.get_property("/a/b/a/c", "foo") is None
+        assert pm.get_property("/z/b/z/c", "foo") is None
+        assert pm.get_property("/ab/c", "foo") == "sibling"
+
 
 # ========================================================================
 # ShelveTest
@@ -89,24 +100,11 @@ class ShelveTest(BasicTest):
     """Test property_manager.ShelvePropertyManager()."""
 
     def setUp(self):
-        # shelve formats may be incompatible
-        version_info = sys.version_info
-        modifier = "-py{}{}".format(*version_info[:2])
-        self.path = os.path.join(gettempdir(), f"wsgidav-props{modifier}.shelve")
-        # Note: os.remove(self.path) does not work, because Shelve may append
-        # a file extension.
-        #        if os.path.exists(self.path):
-        #            os.remove(self.path)
-        self.pm = property_manager.ShelvePropertyManager(self.path)
+        temp_dir = TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        path = os.path.join(temp_dir.name, "props")
+        self.pm = property_manager.ShelvePropertyManager(path)
         self.pm._verbose = 2
-
-    def tearDown(self):
-        #        self.pm.storage.clear()
-        self.pm._close()
-        self.pm = None
-
-
-#        os.remove(self.path)
 
 
 # ========================================================================

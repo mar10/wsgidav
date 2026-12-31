@@ -4,8 +4,10 @@
 
 - Use ruff instead of black/isort
 
-## 4.4.2 / Unreleased
+## 4.5.0 / Unreleased
 
+- Fixed [#408](https://github.com/mar10/wsgidav/issues/408)
+  Preserve dead properties on MOVE when the folder name repeats in a descendant's path.
 - Changed: Harden digest authentication against replay (follow-up to
   [GHSA-f5cp-8cfh-8rxx](https://github.com/mar10/wsgidav/security/advisories/GHSA-f5cp-8cfh-8rxx)).
   Issued nonces are now tracked: unknown or expired nonces
@@ -33,7 +35,15 @@
 - Fixed [#402](https://github.com/mar10/wsgidav/issues/402): `COPY` and `MOVE` to a
   name that contains `?` or `;`. The rest of the name was cut off, so `MOVE` to
   `notes%3F.txt` created (or replaced) `notes` (@Claniel).
+- Added [#413](https://github.com/mar10/wsgidav/issues/413): `PROPFIND` requests can
+  use `<include>` together with `<allprop>` to request additional properties.
+  `<include>` without `<allprop>` is now answered with 400 (it was ignored before)
+  (@leninworld).
 - Fixed: `PROPFIND` requests for `propname` returned no property names.
+- Fixed [#409](https://github.com/mar10/wsgidav/issues/409): `GET` and `HEAD`
+  return 304 if `If-Modified-Since` equals `Last-Modified`, or if `If-None-Match`
+  matches and `If-Modified-Since` is later (was 200 and 412). Other methods now
+  ignore `If-Modified-Since`.
 - Fixed directory browser: `GET` for a folder with a request body is answered with
   415 instead of 500.
 - Fixed `ShelvePropertyManager.clear()`: failed with an `AttributeError` if the
@@ -77,6 +87,20 @@
   supports htpasswd files, stops without a delay, and is built from the sources of
   the release instead of the latest version on PyPI.
 - Fixed: `LOCK` no longer keeps the lock if the request fails with 500.
+- Fixed [#410](https://github.com/mar10/wsgidav/issues/410)
+  `PUT` and `MKCOL` for a new resource are answered with 412, if an `If-Match` or
+  `If` condition fails. Previously the conditions were ignored and the resource was
+  created.
+- Fixed [#411](https://github.com/mar10/wsgidav/issues/411): `COPY` and `MOVE`
+  failed with 502 if only one of the `Host` and `Destination` headers contained
+  the default port.
+- Fixed: `COPY` of a folder lost the dead properties of its members, if the request URL
+  had no trailing slash. Existing files in the destination were also deleted, although
+  a member's `If` condition failed.
+- Changed [#415](https://github.com/mar10/wsgidav/issues/415): If `COPY`, or a `MOVE`
+  that is done member by member, cannot write a member of a collection, the file
+  system provider reports its destination URL. If such a `MOVE` cannot delete a
+  sub-collection, it reports the URL of that collection and keeps the parents.
 
 ## 4.4.1 / 2026-11-16
 

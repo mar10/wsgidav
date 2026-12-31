@@ -412,15 +412,7 @@ class _DAVResource(ABC):
         We are using the path-absolute option. i.e. starting with '/'.
         URI ; See section 3.2.1 of [RFC2068]
         """
-        # Nautilus chokes, if href encodes '(' as '%28'
-        # So we don't encode 'extra' and 'safe' characters (see rfc2068 3.2.1)
-        safe = "/" + "!*'()," + "$-_|."
-        return quote(
-            self.provider.mount_path
-            + self.provider.share_path
-            + self.get_preferred_path(),
-            safe=safe,
-        )
+        return self.provider.get_href(self.get_preferred_path())
 
     #    def getParent(self):
     #        """Return parent _DAVResource or None.
@@ -590,7 +582,9 @@ class _DAVResource(ABC):
             - None: if mode == 'name'.
 
         @param mode: "allprop", "name", or "named"
-        @param name_list: list of property names in Clark Notation (required for mode 'named')
+        @param name_list: list of property names in Clark Notation (required for mode
+            'named'). For mode 'allprop', this is an optional list of names that are
+            returned in addition (used for the <include> element of PROPFIND).
 
         This default implementation basically calls self.get_property_names() to
         get the list of names, then call self.get_property_value on each of them.
@@ -598,10 +592,11 @@ class _DAVResource(ABC):
         assert mode in ("allprop", "name", "named")
 
         if mode in ("allprop", "name"):
-            # TODO: 'allprop' could have nameList, when <include> option is
-            # implemented
-            assert name_list is None
+            assert name_list is None or mode == "allprop"
+            include_list = name_list or []
             name_list = self.get_property_names(is_allprop=mode == "allprop")
+            # Don't return a property twice, if it is already part of 'allprop'
+            name_list = list(dict.fromkeys([*name_list, *include_list]))
         else:
             assert name_list is not None
 
@@ -1120,6 +1115,7 @@ class _DAVResource(ABC):
           - SHOULD copy dead properties.
           - raises HTTP_FORBIDDEN for read-only providers
           - raises HTTP_INTERNAL_ERROR on error
+          - may set ``DAVError.err_path`` when the error concerns another provider path
 
         When is_move is True,
 
@@ -1578,6 +1574,13 @@ class DAVProvider(ABC):
             share_path = ""  # This allows to code 'absPath = share_path + path'
         assert share_path in ("", "/") or not share_path.endswith("/")
         self.share_path = share_path
+
+    def get_href(self, path):
+        """Convert an unquoted provider path to a URL for XML responses."""
+        # Nautilus chokes, if href encodes '(' as '%28'
+        # So we don't encode 'extra' and 'safe' characters (see rfc2068 3.2.1)
+        safe = "/" + "!*'()," + "$-_|."
+        return quote(self.mount_path + self.share_path + path, safe=safe)
 
     def set_lock_manager(self, lock_manager):
         if lock_manager and not hasattr(lock_manager, "check_write_permission"):

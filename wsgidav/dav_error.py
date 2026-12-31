@@ -188,6 +188,7 @@ class DAVError(Exception):
     """General error class that is used to signal HTTP and WEBDAV errors.
 
     May contain a :class:`DAVErrorCondition`.
+    ``err_path`` is the provider path of a different resource that the error concerns.
     """
 
     def __init__(
@@ -199,12 +200,14 @@ class DAVError(Exception):
         err_condition=None,
         add_headers=None,
         add_body=True,
+        err_path=None,
     ):
         # allow passing of Pre- and Postconditions, see
         # http://www.webdav.org/specs/rfc4918.html#precondition.postcondition.xml.elements
         self.value = int(status_code)
         self.context_info = context_info
         self.src_exception = src_exception
+        self.err_path = err_path
         self.err_condition = err_condition
         self.add_headers = add_headers
         if isinstance(err_condition, str):

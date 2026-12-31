@@ -7,7 +7,7 @@ WSGI application that handles one single WebDAV request.
 """
 
 from contextlib import contextmanager
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from wsgidav import util, xml_tools
 from wsgidav.dav_error import (
@@ -320,6 +320,50 @@ class RequestServer:
 
         return
 
+    def _evaluate_if_headers_for_new(self, parent_res, environ):
+        """Apply HTTP headers on a request that creates a new member of `parent_res`.
+
+        Raise HTTP_PRECONDITION_FAILED if `If-Match` or `If` conditions fail. The
+        other conditional headers are always true for a resource that does not exist.
+
+        @see https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+        @see https://www.rfc-editor.org/rfc/rfc4918#section-10.4
+        """
+        util.parse_if_header_dict(environ)
+
+        # A new resource has no entity tag, so not even '*' matches
+        if "HTTP_IF_MATCH" in environ:
+            self._fail(
+                HTTP_PRECONDITION_FAILED,
+                context_info="If-Match header condition failed",
+            )
+
+        if "HTTP_IF" not in environ:
+            return
+
+        path = environ["PATH_INFO"]
+        parent_url = parent_res.get_ref_url()
+        ref_url = util.join_uri(parent_url, quote(util.get_uri_name(path)))
+        if path.endswith("/"):
+            ref_url += "/"
+
+        locktoken_list = []
+        lock_man = self._davProvider.lock_manager
+        if lock_man:
+            # Adding a member also requires the token of a parent that is locked
+            # with Depth: 0, so this token is accepted as well
+            for url in (ref_url, parent_url):
+                for lock in lock_man.get_indirect_url_lock_list(
+                    url, principal=environ["wsgidav.user_name"]
+                ):
+                    locktoken_list.append(lock["token"])
+
+        if_dict = environ["wsgidav.conditions.if"]
+        if not util.test_if_header_dict(None, if_dict, ref_url, locktoken_list, None):
+            self._fail(
+                HTTP_PRECONDITION_FAILED, context_info="'If' header condition failed."
+            )
+
     #: Local names of quota properties that are omitted by the
     #: `hotfixes.macos_omit_quota_props` option.
     _MACOS_QUOTA_PROP_NAMES = frozenset(
@@ -403,6 +447,8 @@ class RequestServer:
             self._fail(HTTP_BAD_REQUEST)
 
         propNameList = []
+        includeNameList = []
+        hasInclude = False
         propFindMode = None
         for pfnode in requestEL:
             if pfnode.tag == "{DAV:}allprop":
@@ -410,13 +456,9 @@ class RequestServer:
                     # RFC: allprop and name are mutually exclusive
                     self._fail(HTTP_BAD_REQUEST)
                 propFindMode = "allprop"
-            # TODO: implement <include> option
-            #            elif pfnode.tag == "{DAV:}include":
-            #                if not propFindMode in (None, "allprop"):
-            #                    self._fail(HTTP_BAD_REQUEST,
-            #                        context_info="<include> element is only valid with 'allprop'.")
-            #                for pfpnode in pfnode:
-            #                    propNameList.append(pfpnode.tag)
+            elif pfnode.tag == "{DAV:}include":
+                hasInclude = True
+                includeNameList.extend(pfpnode.tag for pfpnode in pfnode)
             elif pfnode.tag == "{DAV:}propname":
                 if propFindMode:  # RFC: allprop and propname are mutually exclusive
                     self._fail(HTTP_BAD_REQUEST)
@@ -429,8 +471,18 @@ class RequestServer:
                 for pfpnode in pfnode:
                     propNameList.append(pfpnode.tag)
 
+        if hasInclude and propFindMode != "allprop":
+            # RFC: propfind (propname | (allprop, include?) | prop)
+            # Note: we also accept <include> before <allprop>
+            self._fail(
+                HTTP_BAD_REQUEST,
+                context_info="<include> is only valid together with <allprop>.",
+            )
+
         if propFindMode == "named":
             propNameList = self._omit_macos_quota_props(environ, propNameList)
+        elif includeNameList:
+            includeNameList = self._omit_macos_quota_props(environ, includeNameList)
 
         # --- Build list of resource URIs
 
@@ -442,7 +494,9 @@ class RequestServer:
         responsedescription = []
 
         for child in reslist:
-            if propFindMode == "allprop":
+            if propFindMode == "allprop" and includeNameList:
+                propList = child.get_properties("allprop", name_list=includeNameList)
+            elif propFindMode == "allprop":
                 propList = child.get_properties("allprop")
             elif propFindMode == "name":
                 propList = child.get_properties("name")
@@ -626,8 +680,7 @@ class RequestServer:
                 HTTP_CONFLICT, context_info="Parent must be an existing collection."
             )
 
-        # TODO: should we check If headers here?
-        #        self._evaluate_if_headers(res, environ)
+        self._evaluate_if_headers_for_new(parentRes, environ)
         # Check for write permissions on the PARENT
         self._check_write_permission(parentRes, "0", environ)
 
@@ -819,12 +872,12 @@ class RequestServer:
         elif parentRes is None or not parentRes.is_collection:
             self._fail(HTTP_CONFLICT, context_info="PUT parent must be a collection")
 
-        self._evaluate_if_headers(res, environ)
-
         if isnewfile:
+            self._evaluate_if_headers_for_new(parentRes, environ)
             self._check_write_permission(parentRes, "0", environ)
             res = parentRes.create_empty_resource(util.get_uri_name(path))
         else:
+            self._evaluate_if_headers(res, environ)
             self._check_write_permission(res, "0", environ)
 
         # Keep the resource marked as "being written" for the whole
@@ -897,13 +950,11 @@ class RequestServer:
 
         def _debug_exception(e):
             """Log internal exceptions with stacktrace that otherwise would be hidden."""
-            if isinstance(e, DAVError):
-                if self._verbose >= 5:
-                    _logger.exception("_debug_exception")
-            else:
-                if self._verbose >= 3:
-                    _logger.exception("_debug_exception")
-            return
+            min_verbose = (
+                5 if isinstance(e, DAVError) and e.src_exception is None else 3
+            )
+            if self._verbose >= min_verbose:
+                _logger.exception("_debug_exception")
 
         # --- Check source ----------------------------------------------------
 
@@ -979,6 +1030,13 @@ class RequestServer:
 
         url_host = environ["HTTP_HOST"].lower()
         fwd_host = environ.get("HTTP_X_FORWARDED_HOST", "").lower()
+
+        default_port = {"http": ":80", "https": ":443"}.get(dest_scheme)
+        if default_port:
+            dest_netloc, url_host, fwd_host = (
+                host[: -len(default_port)] if host.endswith(default_port) else host
+                for host in (dest_netloc, url_host, fwd_host)
+            )
 
         if dest_scheme and dest_scheme not in (url_scheme, fwd_scheme):
             self._fail(
@@ -1116,7 +1174,9 @@ class RequestServer:
         else:
             src_list = src_res.get_descendants(add_self=True)
 
-        src_root_len = len(src_path)
+        # The URL of a collection may omit the trailing slash, but dest_path has one
+        src_root = src_path.rstrip("/") + "/" if src_res.is_collection else src_path
+        src_root_len = len(src_root)
         dest_root_len = len(dest_path)
 
         if dest_exists:
@@ -1147,7 +1207,7 @@ class RequestServer:
                 for dres in reverse_dest_list:
                     _logger.debug(f"check unmatched dest before copy: {dres}")
                     rel_url = dres.path[dest_root_len:]
-                    sp = src_path + rel_url
+                    sp = src_root + rel_url
                     if sp not in src_path_list:
                         _logger.debug(f"Remove unmatched dest before copy: {dres}")
                         dres.delete()
@@ -1231,11 +1291,13 @@ class RequestServer:
             except Exception as e:
                 _debug_exception(e)
                 ignore_dict[sres.path] = True
-                # TODO: the error-href should be 'most appropriate of the source
-                # and destination URLs'. So maybe this should be the destination
-                # href sometimes.
-                # http://www.webdav.org/specs/rfc4918.html#rfc.section.9.8.5
-                error_list.append((sres.get_href(), as_DAVError(e)))
+                error = as_DAVError(e)
+                # RFC 4918 section 9.8.5: report the URL the member error concerns.
+                if error.err_path is not None and sres is not src_res:
+                    href = provider.get_href(error.err_path)
+                else:
+                    href = sres.get_href()
+                error_list.append((href, error))
 
         # MOVE: Remove source tree (bottom-up)
         if is_move:
@@ -1263,7 +1325,8 @@ class RequestServer:
                     sres.delete()
                 except Exception as e:
                     _debug_exception(e)
-                    error_list.append((src_res.get_href(), as_DAVError(e)))
+                    ignore_dict[sres.path] = True
+                    error_list.append((sres.get_href(), as_DAVError(e)))
 
             _logger.debug(f"ErrorList: {error_list}")
 

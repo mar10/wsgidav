@@ -5,7 +5,7 @@
 Implementation of a domain controller that allows users to authenticate against
 a Windows NT domain or a local computer.
 
-Used by HTTPAuthenticator. Only available on linux and macOS.
+Used by HTTPAuthenticator. Only available on Windows.
 
 See also https://wsgidav.readthedocs.io/en/latest/user_guide_configure.html
 
