@@ -260,6 +260,31 @@ For example::
                 path: '/path/to/share3'
                 another_arg: 42
 
+Both the ``root`` and ``class`` mapping forms accept optional ``lock_storage``
+and ``property_manager`` keys. An omitted key inherits the corresponding global
+manager instance. Set it to ``null`` or ``false`` to disable that feature on the
+share, or use ``true``, a class path, a class configuration with ``args`` or
+``kwargs``, or a Python instance to configure it for the share. Each shelve
+storage instance needs its own file.
+
+Locks are only checked in the lock storage of the share that handles a request.
+If a share is nested in another one (for example ``/`` and ``/pub``) and they use
+different lock storages, a lock on the parent folder does not protect the nested
+share. If both also publish the same files, a file that is locked in the nested
+share can still be changed or deleted through the parent share.
+
+For example, this share disables locking and stores dead properties in a shelve
+file::
+
+    provider_mapping:
+        "/archive":
+            root: "/path/to/archive"
+            lock_storage: null
+            property_manager:
+                class: wsgidav.prop_man.property_manager.ShelvePropertyManager
+                kwargs:
+                    storage_path: /path/to/archive_properties.shelve
+
 
 Property Manager
 ----------------
