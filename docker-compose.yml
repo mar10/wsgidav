@@ -11,6 +11,8 @@ services:
       - local
     volumes:
       - ./wsgidav_data:/var/wsgidav-root
+      # Use a folder that contains `wsgidav.yaml`, instead of anonymous access:
+      # - ./wsgidav_config:/config:ro
     restart: always
 
 networks:

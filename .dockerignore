@@ -1,0 +1,10 @@
+# Only send the files that are needed to build the package
+*
+!LICENSE
+!README.md
+!pyproject.toml
+!setup.cfg
+!setup.py
+!wsgidav
+**/__pycache__
+**/.DS_Store

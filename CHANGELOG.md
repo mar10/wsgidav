@@ -83,6 +83,9 @@
   entities could fail with 500 if `lxml` is installed. Comments and processing
   instructions are now ignored, and document type declarations are answered
   with 400.
+- Changed: The Docker image uses `/config/wsgidav.yaml` if `/config` is mounted. It
+  supports htpasswd files, stops without a delay, and is built from the sources of
+  the release instead of the latest version on PyPI.
 - Fixed: `LOCK` no longer keeps the lock if the request fails with 500.
 - Fixed [#410](https://github.com/mar10/wsgidav/issues/410)
   `PUT` and `MKCOL` for a new resource are answered with 412, if an `If-Match` or
