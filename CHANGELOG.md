@@ -4,7 +4,7 @@
 
 - Use ruff instead of black/isort
 
-## 4.4.2 / Unreleased
+## 4.5.0 / Unreleased
 
 - Fixed [#408](https://github.com/mar10/wsgidav/issues/408)
   Preserve dead properties on MOVE when the folder name repeats in a descendant's path.
