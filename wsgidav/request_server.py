@@ -1476,6 +1476,22 @@ class RequestServer:
             res = parentRes.create_empty_resource(util.get_uri_name(path))
             createdNewResource = True
 
+        # RFC 4918 section 9.10.9: a Depth: infinity LOCK on a collection must
+        # fail with 207 Multi-Status if any member cannot be locked.
+        if lock_depth == "infinity" and res.is_collection:
+            error_list = []
+            for member in res.get_descendants(
+                collections=True, resources=True, depth="infinity"
+            ):
+                if member is None:
+                    continue
+                if member.prevent_locking():
+                    error_list.append((member.get_href(), DAVError(HTTP_FORBIDDEN)))
+            if error_list:
+                return self._send_response(
+                    environ, start_response, res, HTTP_OK, error_list
+                )
+
         # --- Check, if path is already locked --------------------------------
 
         # May raise DAVError(HTTP_LOCKED):

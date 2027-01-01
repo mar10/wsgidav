@@ -488,7 +488,7 @@ class _DAVResource(ABC):
         if depth != "0" and self.is_collection:
             for child in self.get_member_list():
                 if not child:
-                    self.get_member_list()
+                    continue
                 want = (collections and child.is_collection) or (
                     resources and not child.is_collection
                 )
