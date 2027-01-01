@@ -334,6 +334,28 @@ class BasicTest(unittest.TestCase):
         lock_dict = lm.get_lock(tok)
         assert lock_dict is None, "Lock has not expired"
 
+    def testExpiredChildLocksArePurged(self):
+        """Depth-infinity LOCK must succeed if there are expired child locks."""
+        lm = self.lm
+        for name in ("a", "b", "c"):
+            assert self._acquire(
+                f"/dav/{name}", "write", "exclusive", "0", self.owner, 1, "joe", []
+            )
+        sleep(1.5)
+        # Used to raise `RuntimeError: dictionary changed size during iteration`
+        lock = lm.acquire(
+            url="/dav",
+            lock_type="write",
+            lock_scope="exclusive",
+            lock_depth="infinity",
+            lock_owner=self.owner,
+            timeout=self.timeout,
+            principal="joe",
+            token_list=[],
+        )
+        assert [lk["token"] for lk in lm.get_url_lock_list("/dav")] == [lock["token"]]
+        assert lm.get_url_lock_list("/dav/a", recursive=True) == []
+
     def testConflict(self):
         """Locks should prevent conflicts."""
         token_list = []

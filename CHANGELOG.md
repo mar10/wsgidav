@@ -14,6 +14,8 @@
   (new option `http_authenticator.digest_nonce_ttl`, default 300 s) are answered
   with a `stale=true` challenge, and a reused nonce-count is rejected.
   Nonce state is kept per process.
+- Fixed LOCK with `Depth: infinity` returning 500 (`dictionary changed size during
+  iteration`) if expired locks exist on child resources.
 - Support Python 3.14 and 3.15
 - Changed [#388](https://github.com/mar10/wsgidav/issues/388)
   Use shorter UUIDv4 lock tokens while keeping existing tokens valid.
